@@ -1,0 +1,76 @@
+{
+  "name": "aws-wrapped",
+  "version": "0.1.0",
+  "description": "A private, animated year in AWS. Run locally, import a Cost Explorer CSV, or try a fictional account.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "bin": {
+    "aws-wrapped": "dist/cli.js"
+  },
+  "files": [
+    "dist/cli.js",
+    "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "docs/*.md",
+    "docs/images/*.png",
+    "examples/*.csv"
+  ],
+  "keywords": [
+    "aws",
+    "wrapped",
+    "cost-explorer",
+    "cloudwatch",
+    "year-in-review",
+    "cli",
+    "local-first"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node dist/cli.js",
+    "dev": "npm run build && node dist/cli.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node scripts/playwright.mjs test",
+    "check": "npm run typecheck && npm run build && npm test && npm run test:e2e",
+    "samples": "npm run build && node scripts/samples.mjs",
+    "video": "npm run samples && node scripts/launch-video.mjs",
+    "bundle": "npm run build && node scripts/package.mjs",
+    "format": "prettier --write src tests scripts e2e",
+    "prepack": "npm run build",
+    "browsers": "node scripts/playwright.mjs install chromium webkit firefox --only-shell"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-cloudtrail": "3.1197.0",
+    "@aws-sdk/client-cloudwatch": "3.1197.0",
+    "@aws-sdk/client-cost-explorer": "3.1197.0",
+    "@aws-sdk/credential-providers": "3.1197.0",
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/archivo": "6.0.1",
+    "@fontsource-variable/dm-sans": "6.0.0",
+    "@fontsource/space-mono": "6.0.1",
+    "@playwright/test": "1.66.1",
+    "@smithy/shared-ini-file-loader": "4.7.2",
+    "@types/node": "22.20.8",
+    "@types/papaparse": "5.5.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3",
+    "lucide-react": "1.96.0",
+    "papaparse": "5.7.2",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  },
+  "author": {
+    "name": "Arvind Ganesh",
+    "url": "https://x.com/arvtalkscloud"
+  }
+}
