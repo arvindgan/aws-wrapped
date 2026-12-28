@@ -79,6 +79,6 @@ Vercel serves the contents of `dist/web/` at [awswrapped.com](https://awswrapped
 
 ## Credits
 
-Original illustrations and interface for AWS Wrapped. “Airtime” is an original instrumental generated with OpenAI Sound. The narrated [walkthrough](https://awswrapped.com/#walkthrough) features fictional data, AI-generated voices and [English captions](https://awswrapped.com/walkthrough.vtt). Typefaces are Archivo, DM Sans and Space Mono. Icons by Lucide. The app includes third-party licenses under **About → Credits and licenses**.
+Original illustrations and interface for AWS Wrapped. “Airtime” is an original instrumental generated with OpenAI Sound. The narrated [walkthrough](https://awswrapped.com/#walkthrough) features fictional data, an AI-generated narrator and [English captions](https://awswrapped.com/walkthrough.vtt). Typefaces are Archivo, DM Sans and Space Mono. Icons by Lucide. The app includes third-party licenses under **About → Credits and licenses**.
 
 [MIT license](LICENSE). Independent community project. No affiliation with Amazon Web Services or Spotify.
