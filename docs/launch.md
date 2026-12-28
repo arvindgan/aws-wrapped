@@ -1,6 +1,6 @@
 # Launch copy
 
-These drafts go with the fictional demo video and demo PNGs. Keep the demo label visible. Share the website while the source repository is private.
+These drafts go with the fictional demo video and demo PNGs. Keep the demo label visible. Link to [the live app](https://awswrapped.com/) and [the GitHub repository](https://github.com/arvindgan/aws-wrapped).
 
 ## X
 

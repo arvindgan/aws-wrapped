@@ -32,7 +32,7 @@ To rebuild the social kit, `npm run samples` captures real screenshots and downl
 
 ## Vercel production
 
-The production project is `aws-wrapped`. [awswrapped.com](https://awswrapped.com/) serves the site. The www domain redirects to the apex with HTTP 308. GitHub stores the private source. Direct CLI deployments do not require giving Vercel access to the repository.
+The production project is `aws-wrapped`. [awswrapped.com](https://awswrapped.com/) serves the site. The www domain redirects to the apex with HTTP 308. The [source is on GitHub](https://github.com/arvindgan/aws-wrapped). Production releases use the Vercel CLI.
 
 `vercel.json` runs a locked install and builds the app, then serves only `dist/web`. The deployment upload uses the limited file list in `.vercelignore`. The site has no runtime AWS access and needs no AWS environment variables. Production HTML blocks fetches through the response policy. Downloads use regular links. The local launcher listens on loopback and has its own policy.
 

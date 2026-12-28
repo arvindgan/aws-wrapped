@@ -2,7 +2,7 @@
 
 [Try AWS Wrapped](https://awswrapped.com/) · [Download the local app](https://awswrapped.com/aws-wrapped-local.zip)
 
-Which AWS service cost you the most? Guess before the reveal. Then meet your cloud personality, see your biggest month, and find out whether the logs cost more than the app.
+An open-source year in review for your AWS account. Guess your most expensive service before the reveal, meet your cloud personality and share a card with costs hidden by default.
 
 **Made by [Arvind Ganesh](https://x.com/arvtalkscloud) · [@arvtalkscloud](https://x.com/arvtalkscloud)**
 
@@ -63,7 +63,7 @@ npm run bundle
 
 `check` runs TypeScript, a production build, unit tests, AWS SDK tests with isolated local fixtures, and browser tests with Chromium, WebKit and Firefox. The tests use synthetic data. `bundle` creates portable, source, static-site and npm packages locally. See [Contributing](CONTRIBUTING.md) and the [release guide](docs/release.md).
 
-Vercel serves the contents of `dist/web/` at [awswrapped.com](https://awswrapped.com/). The static site includes the standalone browser app and the optional local launcher. The private repository contains the build inputs, documentation and tests. Keep the repository URL out of public launch posts while it is private.
+Vercel serves the contents of `dist/web/` at [awswrapped.com](https://awswrapped.com/). The site includes the browser app and the optional local launcher. Review [the AWS queries](src/server/aws.ts), [local server](src/server/http.ts) and [browser imports](src/ui/Panels.tsx). Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks.
 
 ## Credits
 
