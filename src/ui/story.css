@@ -490,6 +490,19 @@
   justify-self: end;
   margin: 0 -13px 0 0;
 }
+.story-bottom .try-yours {
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 520px) {
+  .story-bottom .try-yours {
+    font-size: 13px;
+  }
+  .story-bottom .try-yours svg {
+    display: none;
+  }
+}
 .note-badge {
   border-radius: 100%;
   width: 7px;

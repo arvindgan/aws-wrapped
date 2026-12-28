@@ -399,3 +399,66 @@ body:has(dialog[open]) {
   color: var(--green);
   font-size: 14px;
 }
+.modal p a {
+  color: #d3c2ff;
+  text-underline-offset: 3px;
+}
+.modal p a:hover {
+  color: var(--orange);
+}
+.modal .quick-start {
+  display: flex;
+  gap: 9px;
+  margin-top: 18px;
+  border-color: #735d97;
+  background: #12101b;
+  padding: 10px 10px 10px 15px;
+}
+.modal .quick-start code {
+  font-size: clamp(11.5px, 3.25vw, 14px);
+  letter-spacing: -0.02em;
+}
+.copy-main {
+  flex: none;
+  margin-left: auto;
+  background: var(--orange);
+  color: var(--night);
+  min-height: 42px;
+  border-radius: 11px;
+  padding-inline: 13px;
+  font-size: 15px;
+  font-weight: 750;
+  gap: 6px;
+}
+.copy-main:hover {
+  background: #ffad73;
+}
+.csv-help .text-link {
+  margin-bottom: 3px;
+}
+.csv-help strong {
+  font-weight: 650;
+  color: var(--paper);
+}
+@media (max-width: 535px) {
+  .modal .quick-start {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 12px 12px;
+    gap: 12px;
+  }
+  .modal .quick-start code {
+    text-align: center;
+  }
+  .modal .copy-main {
+    margin: 0;
+  }
+}
+@media (max-width: 344px) {
+  .dialog-inner {
+    padding-inline: 16px;
+  }
+  .modal .quick-start {
+    padding-inline: 8px;
+  }
+}

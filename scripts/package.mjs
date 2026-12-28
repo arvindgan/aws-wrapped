@@ -129,7 +129,14 @@ try {
   const folder = resolve(temp, 'portable', 'AWS-Wrapped')
   for (const path of sourceFiles) await copy(path, resolve(temp, 'aws-wrapped', path))
   run('zip', ['-X', '-qr', source, 'aws-wrapped'], temp)
-  const webFiles = ['.nojekyll', 'index.html', 'social-preview.png', 'aws-wrapped-local.zip', cli]
+  const webFiles = [
+    '.nojekyll',
+    'index.html',
+    'social-preview.png',
+    'aws-wrapped-local.zip',
+    'cli.tgz',
+    cli,
+  ]
   for (const name of webFiles) await copy('dist/web/' + name, resolve(temp, 'site', name))
   run('zip', ['-X', '-q', resolve(temp, site), ...webFiles], resolve(temp, 'site'))
   await copy('dist/web/index.html', resolve(folder, html))

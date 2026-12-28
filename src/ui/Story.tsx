@@ -28,6 +28,7 @@ import './story.css'
 type StoryProps = {
   report: Report
   exit: () => void
+  create: () => void
   sound: ReturnType<typeof useSound>
   still: boolean
   toggleMotion: () => void
@@ -368,7 +369,7 @@ function Celebration() {
 }
 
 const sourceLabels = { demo: 'Demo', aws: 'AWS', csv: 'CSV' }
-export function Story({ report, exit, sound, still, toggleMotion }: StoryProps) {
+export function Story({ report, exit, create, sound, still, toggleMotion }: StoryProps) {
   const data = useMemo(() => analyze(report), [report])
   const [visible, setVisible] = useState(report.source === 'demo')
   const cards = useMemo(() => buildScenes(data, visible), [data, visible])
@@ -669,7 +670,11 @@ export function Story({ report, exit, sound, still, toggleMotion }: StoryProps) 
             </button>
           )}
         </div>
-        {atEnd ? (
+        {atEnd && report.source === 'demo' ? (
+          <button className="flat last try-yours" onClick={create}>
+            Try yours <ChevronRight size={17} />
+          </button>
+        ) : atEnd ? (
           <button className="flat last" onClick={exit}>
             <Check size={19} />
             Done

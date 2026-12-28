@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import example from '../../examples/example-monthly.csv'
+import { creator, quickStart } from '../core/author'
 import { parseCostCsv, availableCsvYears, MAX_CSV_BYTES } from '../core/csv'
 import { period } from '../core/insights'
 import { parseSavedReport, validateReport } from '../core/validate-report'
@@ -135,8 +136,7 @@ function ImportPanel({ close, open }: Actions) {
   return (
     <Modal title="Import your costs" label="On this device" close={close}>
       <p>
-        Choose a Cost Explorer CSV grouped by <strong>Service</strong> or an AWS Wrapped recap saved
-        as HTML or JSON.
+        Choose a Cost Explorer CSV grouped by <strong>Service</strong> or a saved AWS Wrapped recap.
       </p>
       <input
         ref={input}
@@ -214,14 +214,21 @@ function ImportPanel({ close, open }: Actions) {
         </>
       ) : (
         <>
-          <details>
-            <summary>Where do I get the CSV?</summary>
-            <ol className="notes">
-              <li>In the AWS console, go to Billing and Cost Management, then Cost Explorer.</li>
-              <li>Select your dates. Choose Daily or Monthly, then group only by Service.</li>
-              <li>Choose Unblended cost, turn off forecasts and select Download CSV.</li>
-            </ol>
-          </details>
+          <div className="csv-help">
+            <a
+              className="text-link"
+              href="https://console.aws.amazon.com/cost-management/home#/cost-explorer"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open AWS Cost Explorer <ArrowRight size={16} />
+            </a>
+            <small>
+              Pick your dates, choose <strong>Daily</strong> or <strong>Monthly</strong> and group
+              only by <strong>Service</strong>. Use unblended costs, turn off forecasts and choose{' '}
+              <strong>Download CSV</strong>.
+            </small>
+          </div>
           <button
             className="text-link"
             onClick={() =>
@@ -465,7 +472,7 @@ function AwsPanel({ close, show, open }: Actions) {
     </Modal>
   )
 }
-function TerminalCommand({ command }: { command: string }) {
+function TerminalCommand({ command, primary = false }: { command: string; primary?: boolean }) {
   const [status, setStatus] = useState<'copied' | 'manual' | ''>('')
   useEffect(() => {
     if (!status) return
@@ -474,10 +481,10 @@ function TerminalCommand({ command }: { command: string }) {
   }, [status])
   return (
     <>
-      <div className="cmd">
+      <div className={primary ? 'cmd quick-start' : 'cmd'}>
         <code>{command}</code>
         <button
-          className="icon-button"
+          className={primary ? 'copy-main' : 'icon-button'}
           aria-label={'Copy ' + command}
           title="Copy command"
           onClick={async () => {
@@ -490,6 +497,7 @@ function TerminalCommand({ command }: { command: string }) {
           }}
         >
           {status === 'copied' ? <Check size={18} /> : <Copy size={18} />}
+          {primary && <span>{status === 'copied' ? 'Copied' : 'Copy'}</span>}
         </button>
       </div>
       {status && (
@@ -513,48 +521,85 @@ function LocalGuide({ show, close }: Actions) {
       {hosted ? (
         <>
           <p>
-            Use an existing AWS profile on your computer. You’ll need Node.js 22.12 or newer with
-            npm. Your credentials stay on your device.
+            Run this in Terminal on a computer with{' '}
+            <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">
+              Node.js 22.12+
+            </a>{' '}
+            and an AWS profile.
           </p>
-          <a
-            className="pill primary stretch"
-            href="./aws-wrapped-local.zip"
-            download="aws-wrapped-local.zip"
-          >
-            <Download size={18} />
-            Download ZIP
-          </a>
+          <TerminalCommand command={quickStart} primary />
           <p>
-            Unzip the file. Open Terminal in the folder containing <code>package.json</code> and run
+            If npm asks to install the package from <strong>awswrapped.com</strong>, press{' '}
+            <code>y</code>. In the new tab, choose <strong>Use AWS profile</strong> and review the
+            query fees before generating.
           </p>
+          <p className="fine">
+            <LockKeyhole size={16} />
+            <span>
+              Your credentials stay on your computer.{' '}
+              <a href={repository()} target="_blank" rel="noopener noreferrer">
+                Review the source on GitHub
+              </a>
+              .
+            </span>
+          </p>
+          <details>
+            <summary>Download a ZIP and use npm start</summary>
+            <a
+              className="text-link"
+              href="./aws-wrapped-local.zip"
+              download="aws-wrapped-local.zip"
+            >
+              <Download size={17} /> Download ZIP
+            </a>
+            <p>
+              Unzip it, open Terminal in the folder containing <code>package.json</code> and run
+            </p>
+            <TerminalCommand command="npm start" />
+          </details>
         </>
       ) : (
-        <p>
-          Open Terminal in the <strong>aws-wrapped</strong> folder containing{' '}
-          <code>package.json</code> and run
-        </p>
-      )}
-      <TerminalCommand command="npm start" />
-      <p>
-        {hosted && <>No install step needed. </>}In the new browser tab, choose{' '}
-        <strong>Use AWS profile</strong> to review access and fees. Press <code>Ctrl+C</code> in
-        Terminal to stop the app.
-      </p>
-      {(!hosted || repository()) && (
-        <details>
-          <summary>First time running the source code?</summary>
+        <>
           <p>
-            Install Node.js 22.12 or newer. In the project folder, run this once before{' '}
-            <code>npm start</code>.
+            With Node.js 22.12 or newer, open Terminal in the <strong>aws-wrapped</strong> folder
+            containing <code>package.json</code> and run
           </p>
-          <TerminalCommand command="npm ci --ignore-scripts && npm run build" />
-          {repository() && (
+          <TerminalCommand command="npm start" />
+          <details>
+            <summary>First time running the source code?</summary>
+            <p>
+              In the project folder, run this once before <code>npm start</code>.
+            </p>
+            <TerminalCommand command="npm ci --ignore-scripts && npm run build" />
             <a href={repository()} className="text-link" target="_blank" rel="noopener noreferrer">
               View source on GitHub <ArrowRight size={16} />
             </a>
-          )}
-        </details>
+          </details>
+          <p>
+            <strong>Using the single file?</strong> In the folder with the downloaded file, run
+          </p>
+          <TerminalCommand command="node aws-wrapped.mjs" />
+        </>
       )}
+      <details>
+        <summary>Using AWS CloudShell?</summary>
+        <p>
+          In{' '}
+          <a
+            href="https://console.aws.amazon.com/cloudshell/home"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            AWS CloudShell
+          </a>{' '}
+          with Node.js 22.12+, run
+        </p>
+        <TerminalCommand command={quickStart + ' --cloudshell'} />
+        <p>
+          Review the query fees and confirm. Choose <strong>Actions → Download file</strong> and
+          paste the path printed in CloudShell. Open the private HTML on your device.
+        </p>
+      </details>
       {hosted && (
         <details>
           <summary>Prefer a single file?</summary>
@@ -566,29 +611,7 @@ function LocalGuide({ show, close }: Actions) {
           <TerminalCommand command="node aws-wrapped.mjs" />
         </details>
       )}
-      {!hosted && (
-        <>
-          <p>
-            <strong>Using the single file?</strong> In the folder with the downloaded file, run this
-            with Node.js 22.12 or newer.
-          </p>
-          <TerminalCommand command="node aws-wrapped.mjs" />
-        </>
-      )}
-      <details>
-        <summary>Using AWS CloudShell?</summary>
-        {hosted && (
-          <a className="text-link" href="./aws-wrapped.mjs" download="aws-wrapped.mjs">
-            <Download size={17} />
-            Download aws-wrapped.mjs
-          </a>
-        )}
-        <p>
-          Upload the portable file and run the command below. Confirm the read-only queries, then
-          use Actions → Download file to save the private HTML recap.
-        </p>
-        <TerminalCommand command="node aws-wrapped.mjs --cloudshell" />
-      </details>
+      <p className="fine">Press Ctrl+C in Terminal to stop the local app.</p>
       <button className="text-link" onClick={() => show(isLocal ? 'aws' : 'file')}>
         {isLocal ? 'Use AWS profile' : 'Use a CSV instead'} <ArrowRight size={16} />
       </button>
@@ -599,7 +622,8 @@ function LocalGuide({ show, close }: Actions) {
 function repository() {
   const pages = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname)
   const project = location.pathname.split('/')[1]
-  if (!pages || !project || !/^[\w.-]+$/.test(project) || project === 'index.html') return
+  if (!pages || !project || !/^[\w.-]+$/.test(project) || project === 'index.html')
+    return creator.repository
   return 'https://github.com/' + pages[1] + '/' + project
 }
 
@@ -608,10 +632,18 @@ export function HomePanel({ panel, ...actions }: Actions & { panel: Panel }) {
   if (panel === 'file') return <ImportPanel {...actions} />
   if (panel === 'aws' && isLocal) return <AwsPanel {...actions} />
   if (panel === 'local' || panel === 'aws') return <LocalGuide {...actions} />
-  if (panel === 'how')
+  if (panel === 'how' || panel === 'create')
     return (
-      <Modal title="Pick your starting point" label="How it works" close={close}>
-        <p>Play your year one stat at a time. Tap the arrows or swipe to move through the cards.</p>
+      <Modal
+        title={panel === 'create' ? 'Make your Wrapped' : 'Pick your starting point'}
+        label={panel === 'create' ? 'Your turn' : 'How it works'}
+        close={close}
+      >
+        {panel === 'how' && (
+          <p>
+            Play your year one stat at a time. Tap the arrows or swipe to move through the cards.
+          </p>
+        )}
         <div className="option-list">
           <button onClick={() => show(isLocal ? 'aws' : 'local')}>
             <Cloud />
@@ -620,7 +652,7 @@ export function HomePanel({ panel, ...actions }: Actions & { panel: Panel }) {
               <small>
                 {isLocal
                   ? 'Get spending and optional activity from AWS.'
-                  : 'See how to run the app on your computer.'}
+                  : 'Run one command on your computer with Node.js.'}
               </small>
             </span>
             <ArrowRight />
@@ -633,14 +665,16 @@ export function HomePanel({ panel, ...actions }: Actions & { panel: Panel }) {
             </span>
             <ArrowRight />
           </button>
-          <button onClick={demo}>
-            <Play />
-            <span>
-              <strong>Try demo</strong>
-              <small>See a fictional account with a real personality.</small>
-            </span>
-            <ArrowRight />
-          </button>
+          {panel === 'how' && (
+            <button onClick={demo}>
+              <Play />
+              <span>
+                <strong>Try demo</strong>
+                <small>See a fictional account with a real personality.</small>
+              </span>
+              <ArrowRight />
+            </button>
+          )}
         </div>
         <p className="fine">
           <ShieldCheck size={17} />
@@ -674,18 +708,16 @@ export function HomePanel({ panel, ...actions }: Actions & { panel: Panel }) {
         <Credit />
       </div>
       <p>
-        A community project for cloud builders. It runs on your device and turns billing data into a
-        personal year in review.
+        An open-source project for cloud builders. It runs on your device and turns billing data
+        into a personal year in review.
       </p>
       <p>
         Explore a fictional account, import a Cost Explorer CSV in your browser or use your AWS
         profile locally. Share a PNG and keep your billing files private.
       </p>
-      {repository() && (
-        <a className="text-link" href={repository()} target="_blank" rel="noopener noreferrer">
-          View source on GitHub <ArrowRight size={16} />
-        </a>
-      )}
+      <a className="text-link" href={repository()} target="_blank" rel="noopener noreferrer">
+        View source on GitHub <ArrowRight size={16} />
+      </a>
       <details>
         <summary>Credits and licenses</summary>
         <p>

@@ -7,15 +7,30 @@ import { HomePanel } from './Panels'
 import { Home, type Panel } from './Home'
 import { useSound } from './shared'
 
+// Public shortcuts only choose a screen. They never carry a report, list local
+// profiles or authorize any queries.
+const entry = !config.mode && /^https?:$/.test(location.protocol) ? location.hash : ''
+
 export function App() {
   const sound = useSound()
   const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [report, setReport] = useState<Report | undefined>(
-    () => config.report ?? (config.demo ? createDemoReport(year) : undefined),
+    () => config.report ?? (config.demo || entry === '#demo' ? createDemoReport(year) : undefined),
   )
   const [panel, setPanel] = useState<Panel | undefined>(() =>
-    isLocal && (config.profile || config.regions) && !report ? 'aws' : undefined,
+    isLocal && (config.profile || config.regions) && !report
+      ? 'aws'
+      : entry === '#csv'
+        ? 'file'
+        : entry === '#local'
+          ? 'local'
+          : undefined,
   )
+  useEffect(() => {
+    if (['#demo', '#csv', '#local'].includes(entry)) {
+      history.replaceState(null, '', location.pathname + location.search)
+    }
+  }, [])
   const open = (data: Report) => {
     setReport(data)
     setPanel(undefined)
@@ -38,6 +53,10 @@ export function App() {
         <Story
           report={report}
           exit={home}
+          create={() => {
+            setReport(undefined)
+            setPanel('create')
+          }}
           sound={sound}
           still={still}
           toggleMotion={toggleMotion}

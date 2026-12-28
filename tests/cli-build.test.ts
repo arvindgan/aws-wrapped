@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
+import { createServer } from 'node:http'
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { promisify } from 'node:util'
 import { unzipSync } from 'fflate'
@@ -33,6 +34,44 @@ afterEach(async () => {
 })
 
 describe.skipIf(!existsSync(CLI))('built command smoke tests', () => {
+  it('launches via an npx URL in a clean folder with no public registry access', async () => {
+    const { directory, env } = await workspace()
+    const bytes = await readFile('dist/web/cli.tgz')
+    const requests: string[] = []
+    const http = createServer((req, res) => {
+      requests.push(req.url!)
+      if (req.url === '/cli.tgz')
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream' }).end(bytes)
+      else res.writeHead(404).end()
+    })
+    await new Promise<void>((ok, fail) => {
+      http.once('error', fail)
+      http.listen(0, '127.0.0.1', ok)
+    })
+    try {
+      const addr = http.address()
+      if (!addr || typeof addr === 'string') throw new Error('Expected a loopback address')
+      const root = 'http://127.0.0.1:' + addr.port
+      const result = await execute('npx', ['--yes', root + '/cli.tgz', '--version'], {
+        cwd: directory,
+        timeout: 12000,
+        env: {
+          ...env,
+          npm_config_cache: join(directory, 'cache'),
+          npm_config_update_notifier: 'false',
+          npm_config_audit: 'false',
+          npm_config_registry: root + '/registry/',
+          npm_config_fetch_retries: '0',
+        },
+      })
+      expect(result.stdout.trim()).toBe(JSON.parse(await readFile('package.json', 'utf8')).version)
+      expect([...new Set(requests)]).toEqual(['/cli.tgz'])
+      expect(existsSync(join(directory, 'node_modules'))).toBe(false)
+    } finally {
+      http.closeAllConnections()
+      http.close()
+    }
+  }, 18000)
   it('starts the public ZIP offline without installing packages or cloning the repository', async () => {
     const { directory, env } = await workspace()
     const archive = unzipSync(await readFile('dist/web/aws-wrapped-local.zip'))

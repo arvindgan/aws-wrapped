@@ -40,7 +40,7 @@ To release from a linked checkout, run `npm run check`, inspect the input list w
 
 ## Other static hosting
 
-The static site is the contents of `dist/web/`. Keep `.nojekyll`, `index.html`, `social-preview.png`, `aws-wrapped-local.zip` and `aws-wrapped.mjs` together. The download links are relative, so a project subdirectory works. A standard GitHub project Pages URL also enables the matching repository link in the credits. Demo and CSV usage require no server process. The hosted page cannot read local AWS profiles.
+The static site is the contents of `dist/web/`. Keep `.nojekyll`, `index.html`, `social-preview.png`, `cli.tgz`, `aws-wrapped-local.zip` and `aws-wrapped.mjs` together. The ZIP and single-file downloads are relative. The npx command always names the trusted project host from `src/core/author.ts`. Demo and CSV usage require no server process. The hosted page cannot read local AWS profiles.
 
 Vercel supplies `VERCEL_PROJECT_PRODUCTION_URL` for the absolute social preview and canonical URL. For other hosts, supply your final public HTTPS site directory at build time. The default local build uses a relative preview path.
 
@@ -52,6 +52,8 @@ Never deploy the project root, private saved recaps, `release/`, test results or
 
 ## npm and CloudShell
 
-Put the tarball in a fresh folder outside any other Node project and run it there with `npx --yes --offline ./aws-wrapped-0.1.0.tgz --demo`. It carries a single bundled executable and has no runtime install dependencies. Check the versioned tarball, publisher account and package name before publishing to a registry. Only advertise `npx aws-wrapped` after that command is verified to resolve to this project.
+The public launcher at `https://awswrapped.com/cli.tgz` includes just a manifest, license and executable. The build uses npm pack in a fresh temporary directory with lifecycle scripts disabled. It has no runtime dependencies or install scripts. Run `npx https://awswrapped.com/cli.tgz --version` to check the public copy. Compare the executable inside the tarball with `dist/cli.js` after deploying. npm versions can compress the same files differently.
 
-To use CloudShell before an npm release, upload the portable module and run `node aws-wrapped.mjs --cloudshell`. This reads data under the active AWS identity when you confirm. Download the result as a private report. The app never encodes billing data in a shareable link.
+The versioned npm tarball in `release/` also contains the documentation and examples. A registry release is optional. Only advertise a bare npm package name after verifying the package, publisher and installed command.
+
+The CloudShell command is `npx https://awswrapped.com/cli.tgz --cloudshell`. This reads data under the active AWS identity when you confirm. Download the result as a private report. The app never encodes billing data in a shareable link.

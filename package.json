@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "A private, animated year in AWS. Run locally, import a Cost Explorer CSV, or try a fictional account.",
   "license": "MIT",
+  "homepage": "https://awswrapped.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arvindgan/aws-wrapped.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

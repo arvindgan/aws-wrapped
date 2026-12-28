@@ -353,6 +353,7 @@ test('static project site works under a subdirectory, including its launcher dow
   )
   await page.keyboard.press('Escape')
   await button(page, 'Run locally with an AWS profile').click()
+  await page.getByText('Download a ZIP and use npm start').click()
   const zip = page.getByRole('link', { name: 'Download ZIP' })
   await expect(zip).toHaveAttribute('download', 'aws-wrapped-local.zip')
   await expect(zip).toHaveAttribute('href', './aws-wrapped-local.zip')
@@ -368,7 +369,7 @@ test('static project site works under a subdirectory, including its launcher dow
   expect(requested.filter((u) => u !== root + 'favicon.ico')).toEqual([root])
 })
 
-test('public domain provides a working npm download without requiring access to a private repository', async ({
+test('the public guide copies a trusted URL and offers a working ZIP fallback', async ({
   page,
 }) => {
   // Browser-managed downloads can bypass Playwright's route interception.
@@ -404,11 +405,49 @@ test('public domain provides a working npm download without requiring access to 
     const root = 'http://127.0.0.1:' + address.port + '/'
     await page.setViewportSize({ width: 360, height: 735 })
     await page.goto(root)
+    await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toHaveAttribute(
+      'href',
+      'https://github.com/arvindgan/aws-wrapped',
+    )
     await button(page, 'About').click()
-    await expect(page.locator('a[href*="github.com"]')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'View source on GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/arvindgan/aws-wrapped',
+    )
     await page.keyboard.press('Escape')
     await button(page, 'npm start').click()
-    await expect(page.getByRole('dialog')).not.toContainText('source code')
+    const cmd = 'npx https://awswrapped.com/cli.tgz'
+    for (const width of [320, 345, 375, 390, 535, 536, 768, 1440]) {
+      await page.setViewportSize({ width, height: 735 })
+      const sizes = await page.locator('.quick-start code').evaluate((code) => {
+        const range = document.createRange()
+        range.selectNodeContents(code)
+        return {
+          lines: range.getClientRects().length,
+          overflow: code.scrollWidth - code.clientWidth,
+        }
+      })
+      expect(sizes.lines, 'wrap at ' + width).toBe(1)
+      expect(sizes.overflow).toBeLessThanOrEqual(1)
+    }
+    await page.setViewportSize({ width: 360, height: 735 })
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            document.body.dataset.clip = text
+          },
+        },
+      })
+    })
+    await button(page, 'Copy ' + cmd).click()
+    await expect(page.locator('body')).toHaveAttribute('data-clip', cmd)
+    await page.getByText('Using AWS CloudShell?').click()
+    await button(page, 'Copy ' + cmd + ' --cloudshell').click()
+    await expect(page.locator('body')).toHaveAttribute('data-clip', cmd + ' --cloudshell')
+    await page.getByText('Using AWS CloudShell?').click()
+    await page.getByText('Download a ZIP and use npm start').click()
     await expect(button(page, 'Copy npm start')).toBeVisible()
     const dialog = page.getByRole('dialog')
     expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(1)
@@ -425,6 +464,60 @@ test('public domain provides a working npm download without requiring access to 
     server.close()
   }
 })
+
+test('demo link lets a visitor make their own recap without going back through the homepage', async ({
+  page,
+}) => {
+  const base = 'https://wrapped.test/'
+  const requests = monitorNetwork(page)
+  await page.route('**/*', (route) =>
+    route.request().url() === base
+      ? route.fulfill({ path: file, contentType: 'text/html; charset=utf-8' })
+      : route.abort(),
+  )
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(base + '#demo')
+  await expect(page.locator('[data-scene="intro"]')).toBeVisible()
+  await page.keyboard.press('End')
+  await expect(button(page, 'Try yours')).toBeInViewport()
+  await assertNoClipping(page)
+  await button(page, 'Try yours').click()
+  await expect(page.getByRole('heading', { name: 'Make your Wrapped' })).toBeVisible()
+  await page.getByRole('button', { name: /Import a CSV/ }).click()
+  const consoleLink = page.getByRole('link', { name: 'Open AWS Cost Explorer' })
+  await expect(consoleLink).toHaveAttribute(
+    'href',
+    'https://console.aws.amazon.com/cost-management/home#/cost-explorer',
+  )
+  await expect(consoleLink).toHaveAttribute('rel', /noreferrer/)
+  await page.locator('input[type=file]').setInputFiles(resolve('examples/example-monthly.csv'))
+  await button(page, 'Play my Wrapped').click()
+  await page.keyboard.press('End')
+  await expect(button(page, 'Done')).toBeVisible()
+  await expect(button(page, 'Try yours')).toHaveCount(0)
+  expect(requests.filter((u) => !u.endsWith('/favicon.ico'))).toEqual([base])
+})
+
+for (const [hash, title] of [
+  ['csv', 'Import your costs'],
+  ['local', 'Run it locally'],
+]) {
+  test('public shortcut #' + hash + ' opens its guide without accessing AWS', async ({ page }) => {
+    const base = 'https://wrapped.test/'
+    const requests = monitorNetwork(page)
+    await page.route('**/*', (route) =>
+      route.request().url() === base
+        ? route.fulfill({ path: file, contentType: 'text/html; charset=utf-8' })
+        : route.abort(),
+    )
+    await page.goto(base + '#' + hash)
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    await expect(page).toHaveURL(base)
+    await page.keyboard.press('Escape')
+    await expect(button(page, 'Try demo')).toBeInViewport()
+    expect(requests.filter((u) => !u.endsWith('/favicon.ico'))).toEqual([base])
+  })
+}
 
 test('the small-screen share panel keeps its download button visible and resets the money toggle', async ({
   page,

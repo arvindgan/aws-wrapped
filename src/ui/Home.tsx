@@ -7,12 +7,14 @@ import {
   ArrowRight,
   Terminal,
   Info,
+  Star,
 } from 'lucide-react'
+import { creator } from '../core/author'
 import { isLocal, year } from './config'
 import { Headliner, Mark, SoundToggle, Credit } from './shared'
 import type { useSound } from './shared'
 
-export type Panel = 'how' | 'about' | 'file' | 'aws' | 'local' | 'privacy' | 'motion'
+export type Panel = 'how' | 'create' | 'about' | 'file' | 'aws' | 'local' | 'privacy' | 'motion'
 export interface HomeProps {
   show: (panel: Panel) => void
   demo: () => void
@@ -121,9 +123,10 @@ export function Home({ show, demo, sound, still, toggleMotion, resume }: HomePro
         </div>
       </main>
       <footer className="home-footer frame">
-        <button onClick={() => show('privacy')}>
+        <button aria-label="Private by design" onClick={() => show('privacy')}>
           <ShieldCheck size={17} />
-          Private by design
+          <span className="privacy-extra">Private by design</span>
+          <span className="privacy-short">Privacy</span>
         </button>
         <Credit />
         <div>
@@ -132,6 +135,14 @@ export function Home({ show, demo, sound, still, toggleMotion, resume }: HomePro
             <Info size={17} />
             About
           </button>
+          <a
+            className="repo-link"
+            href={creator.repository}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Star size={16} aria-hidden="true" /> GitHub
+          </a>
         </div>
       </footer>
     </div>

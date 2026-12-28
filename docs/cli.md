@@ -2,7 +2,19 @@
 
 AWS Wrapped opens a local browser app. You can select an existing AWS profile, import a Cost Explorer CSV, or explore a fictional account. Nothing is collected from AWS until you select Generate and acknowledge API charges.
 
-The [local ZIP](https://awswrapped.com/aws-wrapped-local.zip) works without GitHub access. Extract all files. From the folder with `package.json`, run `npm start` using Node.js 22.12 or newer with npm. The launcher already includes its dependencies.
+With Node.js 22.12 or newer and npm, run this command in Terminal.
+
+```sh
+npx https://awswrapped.com/cli.tgz
+```
+
+If npm asks to install the package, check the full URL before confirming. The app downloads to npm’s cache and opens a browser tab. No clone or global install is needed. Choose **Use AWS profile**, check the year, profile and fees, then select **Generate my Wrapped**. Press Ctrl+C in Terminal to quit.
+
+Want to avoid Terminal entirely? [Try the demo](https://awswrapped.com/#demo) or [import a Cost Explorer export](https://awswrapped.com/#csv).
+
+## Other ways to run locally
+
+Extract [the local ZIP](https://awswrapped.com/aws-wrapped-local.zip) and run `npm start` in the folder with `package.json`. The ZIP includes all dependencies.
 
 For the [single-file launcher](https://awswrapped.com/aws-wrapped.mjs), use Node.js 22.12 or newer and run the following command from the download folder.
 
@@ -24,7 +36,7 @@ npm run build
 npm start
 ```
 
-The examples below use the installed command name. Substitute `node aws-wrapped.mjs` for `aws-wrapped` with the portable download, or use `npm start --` in a built checkout. The unqualified command `npx aws-wrapped` assumes this release has been published by the project and verified on npm.
+In the examples below, replace `aws-wrapped` with `npx https://awswrapped.com/cli.tgz`, `node aws-wrapped.mjs` for the portable download, or `npm start --` in a built checkout. Use the complete URL for npx. A package with the same name on a registry could have a different publisher.
 
 The CLI binds to `127.0.0.1` on an available port, opens your browser, and prints its local address. Keep the terminal open while using the app. Press Ctrl+C when you finish.
 
@@ -81,13 +93,13 @@ HTML and JSON reports contain the collected aggregate statistics, including doll
 
 CloudShell comes with an authenticated AWS session and development tools. It runs under your current AWS identity and its existing permissions. See the [CloudShell overview](https://docs.aws.amazon.com/cloudshell/latest/userguide/welcome.html).
 
-Check `node --version` for Node.js 22.12 or newer. Use **Actions → Upload file** to upload the portable launcher. Run this command in its folder to collect a recap and save a standalone HTML file.
+Open [CloudShell](https://console.aws.amazon.com/cloudshell/home) and check `node --version` for Node.js 22.12 or newer. Run this command to collect a recap and save a standalone HTML file.
 
 ```sh
-node aws-wrapped.mjs --cloudshell
+npx https://awswrapped.com/cli.tgz --cloudshell
 ```
 
-The CLI asks for confirmation before reading AWS data. You can specify the year, optional activity regions, and output path.
+The CLI asks for confirmation before reading AWS data. If you prefer to inspect the single-file launcher first, upload it with **Actions → Upload file**. You can specify the year, optional activity regions and output path.
 
 ```sh
 node aws-wrapped.mjs --cloudshell --year 2026 --regions us-east-1 --output ./my-recap.wrapped.html

@@ -50,6 +50,23 @@ test('creator credits, landing page, help, import, all slides and preview pass a
   await scan(page)
 })
 
+test('one-command setup and public project links are accessible on mobile', async ({ page }) => {
+  const base = 'https://wrapped.test/'
+  await page.route('**/*', (r) =>
+    r.request().url() === base
+      ? r.fulfill({ path: resolve('dist/web/index.html'), contentType: 'text/html; charset=utf-8' })
+      : r.abort(),
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base + '#local')
+  await expect(
+    page.getByRole('button', { name: 'Copy npx https://awswrapped.com/cli.tgz', exact: true }),
+  ).toBeVisible()
+  await scan(page)
+  await page.getByText('Using AWS CloudShell?').click()
+  await scan(page)
+})
+
 test('local profile picker is keyboard accessible and respects a short phone screen', async ({
   page,
 }) => {

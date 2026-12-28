@@ -1,6 +1,9 @@
 import { build } from 'esbuild'
 import { zipSync } from 'fflate'
-import { chmod, copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
@@ -173,6 +176,46 @@ const standalone = cli.outputFiles[0].text + '\n/*\n' + notices.replaceAll('*/',
 for (const path of ['dist/cli.js', dir + '/aws-wrapped.mjs']) {
   await writeFile(path, standalone)
   await chmod(path, 0o755)
+}
+// npx can run a tarball URL directly. Package only the audited launcher, a
+// minimal manifest and the license, without install hooks or dependencies.
+const workspace = await mkdtemp(join(tmpdir(), 'aws-wrapped-npx-'))
+try {
+  const { name, version, description, engines, license, repository, homepage } = pkg
+  const launcher = {
+    name,
+    version,
+    description,
+    engines,
+    license,
+    repository,
+    homepage,
+    private: true,
+    bin: { 'aws-wrapped': 'aws-wrapped.mjs' },
+    files: ['aws-wrapped.mjs', 'LICENSE'],
+  }
+  await writeFile(join(workspace, 'package.json'), JSON.stringify(launcher, null, 2) + '\n')
+  await copyFile('LICENSE', join(workspace, 'LICENSE'))
+  await copyFile('dist/cli.js', join(workspace, 'aws-wrapped.mjs'))
+  const args = ['pack', '--offline', '--ignore-scripts', '--json']
+  const [packed] = JSON.parse(
+    execFileSync(
+      process.env.npm_execpath ? process.execPath : 'npm',
+      process.env.npm_execpath ? [process.env.npm_execpath, ...args] : args,
+      { cwd: workspace, encoding: 'utf8' },
+    ),
+  )
+  if (
+    packed.filename !== name + '-' + version + '.tgz' ||
+    packed.files
+      .map((f) => f.path)
+      .sort()
+      .join(',') !== 'LICENSE,aws-wrapped.mjs,package.json'
+  )
+    throw new Error('Unexpected contents in the web launcher.')
+  await copyFile(join(workspace, packed.filename), dir + '/cli.tgz')
+} finally {
+  await rm(workspace, { recursive: true, force: true })
 }
 // The public download runs from a fresh folder. No repository or dependency install required.
 const manifest = {

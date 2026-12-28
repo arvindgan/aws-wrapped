@@ -4,13 +4,13 @@ CSV import runs in your browser or the local CLI. The parser makes no network re
 
 ## Export your costs
 
-1. Open AWS Billing and Cost Management, then **Cost Explorer**.
+1. Open [Cost Explorer](https://console.aws.amazon.com/cost-management/home#/cost-explorer) in the AWS console.
 2. Set the date range to the year you want to recap, starting on January 1. For the current year, stop at the latest available day and turn off forecasts.
 3. Choose **Daily** granularity for a most-expensive-day story, or **Monthly** for a smaller export.
 4. Set **Group by** to **Service** only. Clear other groupings.
 5. Choose **Unblended cost** for a straightforward spending recap. Keep that choice consistent if you compare reports.
 6. Review account, region, service, charge-type and other filters. Your recap reflects those filters. Remove them if you intend to include every cost visible to your identity.
-7. Choose **Download CSV** and import that file into AWS Wrapped.
+7. Choose **Download CSV** and [import that file into AWS Wrapped](https://awswrapped.com/#csv).
 8. If the file contains several years, select the year you want in the app.
 
 AWS documents the download steps and explains that exported dates use `YYYY-MM-DD` and that the native CSV has time periods in rows. [AWS CSV documentation](https://docs.aws.amazon.com/cost-management/latest/userguide/ce-download-csv.html)
