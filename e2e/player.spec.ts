@@ -369,7 +369,7 @@ test('static project site works under a subdirectory, including its launcher dow
   expect(requested.filter((u) => u !== root + 'favicon.ico')).toEqual([root])
 })
 
-test('the public guide copies a trusted URL and offers a working ZIP fallback', async ({
+test('the public guide copies the npm command and offers a working ZIP fallback', async ({
   page,
 }) => {
   // Browser-managed downloads can bypass Playwright's route interception.
@@ -416,7 +416,11 @@ test('the public guide copies a trusted URL and offers a working ZIP fallback', 
     )
     await page.keyboard.press('Escape')
     await button(page, 'npm start').click()
-    const cmd = 'npx https://awswrapped.com/cli.tgz'
+    const cmd = 'npx aws-wrapped'
+    await expect(page.getByRole('link', { name: 'aws-wrapped', exact: true })).toHaveAttribute(
+      'href',
+      'https://www.npmjs.com/package/aws-wrapped',
+    )
     for (const width of [320, 345, 375, 390, 535, 536, 768, 1440]) {
       await page.setViewportSize({ width, height: 735 })
       const sizes = await page.locator('.quick-start code').evaluate((code) => {

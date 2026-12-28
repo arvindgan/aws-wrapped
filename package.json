@@ -1,9 +1,12 @@
 {
   "name": "aws-wrapped",
   "version": "0.1.0",
-  "description": "A private, animated year in AWS. Run locally, import a Cost Explorer CSV, or try a fictional account.",
+  "description": "Turn your AWS spending into a private, animated year in review. Use an AWS profile, import a Cost Explorer CSV or try the demo.",
   "license": "MIT",
   "homepage": "https://awswrapped.com",
+  "bugs": {
+    "url": "https://github.com/arvindgan/aws-wrapped/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arvindgan/aws-wrapped.git"
@@ -19,11 +22,12 @@
     "dist/cli.js",
     "README.md",
     "LICENSE",
-    "CONTRIBUTING.md",
     "SECURITY.md",
-    "docs/*.md",
-    "docs/images/*.png",
-    "examples/*.csv"
+    "docs/cli.md",
+    "docs/csv.md",
+    "docs/aws-data.md",
+    "examples/example-monthly.csv",
+    "examples/example-daily.csv"
   ],
   "keywords": [
     "aws",

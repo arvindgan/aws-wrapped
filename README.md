@@ -1,12 +1,12 @@
 # AWS Wrapped
 
-[Play the demo](https://awswrapped.com/#demo) · [Import a CSV](https://awswrapped.com/#csv) · [Use an AWS profile](https://awswrapped.com/#local)
+[Play the demo](https://awswrapped.com/#demo) · [Import a CSV](https://awswrapped.com/#csv) · [Use an AWS profile](https://awswrapped.com/#local) · [npm](https://www.npmjs.com/package/aws-wrapped)
 
 An open-source year in review for your AWS account. Guess your most expensive service before the reveal, meet your cloud personality and share a card with costs hidden by default.
 
 **Made by [Arvind Ganesh](https://x.com/arvtalkscloud) · [@arvtalkscloud](https://x.com/arvtalkscloud)**
 
-[![Play AWS Wrapped with a fictional account](docs/images/aws-wrapped.png)](https://awswrapped.com/#demo)
+[![Play AWS Wrapped with a fictional account](https://raw.githubusercontent.com/arvindgan/aws-wrapped/main/docs/images/aws-wrapped.png)](https://awswrapped.com/#demo)
 
 ## Try it
 
@@ -17,17 +17,17 @@ An open-source year in review for your AWS account. Guess your most expensive se
 **Already use an AWS profile?** With Node.js 22.12+ and npm, run one command in Terminal.
 
 ```sh
-npx https://awswrapped.com/cli.tgz
+npx aws-wrapped
 ```
 
-If npm asks to install the package, check the full URL and press `y`. In the browser, choose **Use AWS profile**, check your profile, year and API fees, then select **Generate my Wrapped**. Press Ctrl+C in Terminal to quit. The [launcher](scripts/build.mjs) comes from awswrapped.com and includes its dependencies.
+If npm asks to install [aws-wrapped](https://www.npmjs.com/package/aws-wrapped), check the package name and press `y`. In the browser, choose **Use AWS profile**, check your profile, year and API fees, then select **Generate my Wrapped**. Press Ctrl+C in Terminal to quit. The CLI includes its runtime dependencies.
 
 <details>
 <summary>ZIP, single file and AWS CloudShell</summary>
 
 - [Download the ZIP](https://awswrapped.com/aws-wrapped-local.zip), extract it, open Terminal in the folder containing `package.json` and run `npm start`.
 - Prefer one file? [Download the launcher](https://awswrapped.com/aws-wrapped.mjs) and run `node aws-wrapped.mjs` from its folder.
-- In [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home) with Node.js 22.12+, run `npx https://awswrapped.com/cli.tgz --cloudshell`. Review the query fees and confirm. Choose **Actions → Download file** and paste the path printed in the terminal. Keep that HTML file private.
+- In [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home) with Node.js 22.12+, run `npx aws-wrapped --cloudshell`. Review the query fees and confirm. Choose **Actions → Download file** and paste the path printed in the terminal. Keep that HTML file private.
 
 </details>
 
@@ -43,7 +43,7 @@ Use `npm start` next time. The **npm start** button in the website header shows 
 
 ## How the story works
 
-![Four demo chapters showing the service lineup, top services, monthly chart and Log Collector personality](docs/images/recap.png)
+![Four demo chapters showing the service lineup, top services, monthly chart and Log Collector personality](https://raw.githubusercontent.com/arvindgan/aws-wrapped/main/docs/images/recap.png)
 
 The 10-card demo includes rankings, a quiz, monthly spending, a peak day, a top region, Lambda invocations, sampled CloudTrail activity, a roast and a personality. A real recap adapts to your data. Monthly CSVs skip daily peaks. Spending-only reports skip operational metrics. A partial year stays labeled with its dates.
 

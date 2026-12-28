@@ -529,9 +529,16 @@ function LocalGuide({ show, close }: Actions) {
           </p>
           <TerminalCommand command={quickStart} primary />
           <p>
-            If npm asks to install the package from <strong>awswrapped.com</strong>, press{' '}
-            <code>y</code>. In the new tab, choose <strong>Use AWS profile</strong> and review the
-            query fees before generating.
+            If npm asks to install{' '}
+            <a
+              href="https://www.npmjs.com/package/aws-wrapped"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              aws-wrapped
+            </a>
+            , press <code>y</code>. In the new tab, choose <strong>Use AWS profile</strong> and
+            review the query fees before generating.
           </p>
           <p className="fine">
             <LockKeyhole size={16} />

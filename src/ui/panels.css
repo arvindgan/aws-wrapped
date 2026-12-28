@@ -415,7 +415,7 @@ body:has(dialog[open]) {
   padding: 10px 10px 10px 15px;
 }
 .modal .quick-start code {
-  font-size: clamp(11.5px, 3.25vw, 14px);
+  font-size: 17px;
   letter-spacing: -0.02em;
 }
 .copy-main {

@@ -60,7 +60,7 @@ test('one-command setup and public project links are accessible on mobile', asyn
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(base + '#local')
   await expect(
-    page.getByRole('button', { name: 'Copy npx https://awswrapped.com/cli.tgz', exact: true }),
+    page.getByRole('button', { name: 'Copy npx aws-wrapped', exact: true }),
   ).toBeVisible()
   await scan(page)
   await page.getByText('Using AWS CloudShell?').click()
