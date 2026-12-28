@@ -19,7 +19,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 async function demo(page: Page) {
   await home(page)
   await button(page, 'Try demo').click()
-  await expect(page.locator('[data-scene="intro"]')).toBeVisible()
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
 }
 async function assertNoClipping(page: Page) {
   const dimensions = await page.evaluate(() => {
@@ -43,32 +43,62 @@ test('demo works offline with navigation, interactive quiz, replay and no remote
   const requests = monitorNetwork(page)
   await context.setOffline(true)
   await demo(page)
-  await expect(page.locator('.seek button')).toHaveCount(10)
+  expect(await page.locator('.seek button').count()).toBeGreaterThanOrEqual(16)
+  await expect(button(page, 'Start my Wrapped')).toBeVisible()
+  await button(page, 'Start my Wrapped').click()
+  await expect(page.locator('[data-scene="intro"]')).toBeVisible()
   await expect(page.locator('h1')).toContainText('14')
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('[data-scene="guess"]')).toBeVisible()
   await page.locator('.guess-list button').filter({ hasText: 'CloudWatch' }).click()
+  await expect(page.locator('[data-scene="top"]')).toBeVisible()
   await expect(page.getByText('You called it!')).toBeVisible()
   await expect(page.locator('.rank-list li')).toHaveCount(5)
   await expect(page.locator('.rank-list')).toContainText('$2,881.42')
   await button(page, 'Hide costs').click()
   await expect(page.locator('.rank-list')).not.toContainText('$')
   await expect(page.locator('.rank-list')).toContainText('27.5%')
-  await page.keyboard.press('ArrowRight')
+  await button(page, 'Go to The monthly mix').click()
   await page.getByRole('button', { name: /January ·/ }).click()
   await expect(page.locator('.chart-focus')).toContainText('January')
   await page.keyboard.press('End')
   await expect(page.locator('.stat')).toContainText('The Log Collector')
   await button(page, 'Replay').click()
-  await expect(page.locator('[data-scene="intro"]')).toBeVisible()
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
   await button(page, 'Exit story').click()
   await expect(button(page, 'Try demo')).toBeVisible()
   expect(requests).toEqual([])
 })
 
+test('welcome stays put with reduced motion and supports Start, Next, Home and replay', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-20T12:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-12-20T12:00:01Z'))
+  await demo(page)
+  await page.clock.runFor(15_000)
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
+  await expect(button(page, 'Next card')).toBeVisible()
+  await expect(button(page, 'View details')).toBeVisible()
+  await button(page, 'Start my Wrapped').click()
+  await expect(page.locator('[data-scene="intro"]')).toBeVisible()
+  await page.keyboard.press('Home')
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
+  await button(page, 'Next card').click()
+  await expect(page.locator('[data-scene="intro"]')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
+  await page.keyboard.press('End')
+  await button(page, 'Replay').click()
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
+  await expect(page.locator('.player span')).toContainText('01')
+})
+
 test('manual mode keeps every chapter and controls in a phone viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await demo(page)
+  const count = await page.locator('.seek button').count()
+  expect(count).toBeGreaterThanOrEqual(16)
   for (const size of [
     { width: 390, height: 844 },
     { width: 320, height: 568 },
@@ -76,11 +106,17 @@ test('manual mode keeps every chapter and controls in a phone viewport', async (
   ]) {
     await page.setViewportSize(size)
     await page.keyboard.press('Home')
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < count; i++) {
+      if (i < 4)
+        await expect(page.locator('[data-scene]')).toHaveAttribute(
+          'data-scene',
+          ['welcome', 'intro', 'guess', 'top'][i],
+        )
+      if (i === count - 1) await expect(page.locator('[data-scene="personality"]')).toBeVisible()
       await expect(page.locator('.seek button[aria-current]')).toHaveCount(1)
       await expect(page.locator('.player span')).toContainText(String(i + 1).padStart(2, '0'))
       await assertNoClipping(page)
-      if (i !== 9) await page.keyboard.press('ArrowRight')
+      if (i !== count - 1) await page.keyboard.press('ArrowRight')
     }
   }
 })
@@ -131,6 +167,7 @@ test('file picker recovers from invalid content and imports real example shapes'
   await upload.setInputFiles('examples/example-daily.csv')
   await expect(page.locator('.file-preview')).toContainText('Daily')
   await button(page, 'Play my Wrapped').click()
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
   await expect(button(page, 'Show costs')).toBeVisible()
   await expect(page.locator('.source')).toContainText('CSV')
   await expect(page.locator('.seek')).not.toContainText('Lambda invocations')
@@ -156,6 +193,8 @@ test('import year selection, CSV sensitivity and standalone private offline copy
   await page.getByRole('combobox').selectOption('2024')
   await expect(page.locator('.file-preview')).toContainText('2024')
   await button(page, 'Play my Wrapped').click()
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
+  await button(page, 'Start my Wrapped').click()
   await expect(page.locator('.stat')).toHaveText('1')
   await button(page, 'View details').click()
   await button(page, 'Save offline recap').click()
@@ -171,6 +210,8 @@ test('import year selection, CSV sensitivity and standalone private offline copy
   const download = await saved
   await download.saveAs(filePath)
   await other.goto(pathToFileURL(filePath).href)
+  await expect(other.locator('[data-scene="welcome"]')).toBeVisible()
+  await button(other, 'Start my Wrapped').click()
   await expect(other.locator('.stat')).toHaveText('1')
   await expect(other.locator('.source')).toContainText('2024')
   await other.close()
@@ -208,6 +249,7 @@ test('local profile listing is opt-in and no AWS call occurs before consent', as
     await page.getByPlaceholder('us-east-1, eu-west-1').fill('us-west-2,eu-west-1')
     expect(calls).toHaveLength(0)
     await generate.click()
+    await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
     await expect(page.locator('.source-text')).toContainText('AWS')
     await expect(button(page, 'Show costs')).toBeVisible()
     expect(calls).toHaveLength(1)
@@ -228,7 +270,7 @@ test('local profile listing is opt-in and no AWS call occurs before consent', as
     expect(requests.every((request) => request.startsWith(local.url))).toBeTruthy()
     const other = await context.newPage()
     await other.goto(pathToFileURL(path).href)
-    await expect(other.locator('[data-scene="intro"]')).toBeVisible()
+    await expect(other.locator('[data-scene="welcome"]')).toBeVisible()
     await expect(other.locator('.source-text')).toContainText('AWS')
     await other.close()
   } finally {
@@ -276,7 +318,10 @@ test('playback respects hold, pause, questions, chart inspection and the final c
       { start, x, y },
     )
   }
-  await page.clock.runFor(1200)
+  await page.clock.runFor(4_900)
+  await chapter('welcome')
+  await page.clock.runFor(1_300)
+  await chapter('intro')
   await expect(page.locator('.stat')).toHaveText('14')
   await touch(true, 200)
   await page.clock.runFor(9_000)
@@ -297,8 +342,20 @@ test('playback respects hold, pause, questions, chart inspection and the final c
   await chapter('guess')
   await button(page, 'Reveal answer').click()
   await expect(page.locator('.answer')).toHaveCount(0)
+  await button(page, 'Go to Your top services').click()
+  await chapter('top')
+  const topIndex = await page
+    .locator('.seek button')
+    .evaluateAll((buttons) =>
+      buttons.findIndex((button) => button.getAttribute('aria-current') === 'step'),
+    )
   await touch(true, 245)
   await touch(false, 40)
+  await expect(page.locator('.seek button').nth(topIndex + 1)).toHaveAttribute(
+    'aria-current',
+    'step',
+  )
+  await button(page, 'Go to The monthly mix').click()
   await chapter('spend')
   await page.getByRole('button', { name: /January ·/ }).click()
   await page.clock.runFor(13_000)
@@ -352,7 +409,9 @@ test('static project site works under a subdirectory, including its launcher dow
     'https://github.com/wrapped-demo/aws-wrapped',
   )
   await page.keyboard.press('Escape')
-  await button(page, 'Run locally with an AWS profile').click()
+  await expect(button(page, 'npm start')).toHaveCount(0)
+  await expect(button(page, 'Copy npx aws-wrapped')).toBeVisible()
+  await button(page, 'AWS profile guide').click()
   await page.getByText('Download a ZIP and use npm start').click()
   const zip = page.getByRole('link', { name: 'Download ZIP' })
   await expect(zip).toHaveAttribute('download', 'aws-wrapped-local.zip')
@@ -415,7 +474,8 @@ test('the public guide copies the npm command and offers a working ZIP fallback'
       'https://github.com/arvindgan/aws-wrapped',
     )
     await page.keyboard.press('Escape')
-    await button(page, 'npm start').click()
+    await expect(button(page, 'npm start')).toHaveCount(0)
+    await button(page, 'AWS profile guide').click()
     const cmd = 'npx aws-wrapped'
     await expect(page.getByRole('link', { name: 'aws-wrapped', exact: true })).toHaveAttribute(
       'href',
@@ -423,14 +483,17 @@ test('the public guide copies the npm command and offers a working ZIP fallback'
     )
     for (const width of [320, 345, 375, 390, 535, 536, 768, 1440]) {
       await page.setViewportSize({ width, height: 735 })
-      const sizes = await page.locator('.quick-start code').evaluate((code) => {
-        const range = document.createRange()
-        range.selectNodeContents(code)
-        return {
-          lines: range.getClientRects().length,
-          overflow: code.scrollWidth - code.clientWidth,
-        }
-      })
+      const sizes = await page
+        .getByRole('dialog')
+        .locator('.quick-start code')
+        .evaluate((code) => {
+          const range = document.createRange()
+          range.selectNodeContents(code)
+          return {
+            lines: range.getClientRects().length,
+            overflow: code.scrollWidth - code.clientWidth,
+          }
+        })
       expect(sizes.lines, 'wrap at ' + width).toBe(1)
       expect(sizes.overflow).toBeLessThanOrEqual(1)
     }
@@ -445,7 +508,10 @@ test('the public guide copies the npm command and offers a working ZIP fallback'
         },
       })
     })
-    await button(page, 'Copy ' + cmd).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Copy ' + cmd, exact: true })
+      .click()
     await expect(page.locator('body')).toHaveAttribute('data-clip', cmd)
     await page.getByText('Using AWS CloudShell?').click()
     await button(page, 'Copy ' + cmd + ' --cloudshell').click()
@@ -481,7 +547,7 @@ test('demo link lets a visitor make their own recap without going back through t
   )
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto(base + '#demo')
-  await expect(page.locator('[data-scene="intro"]')).toBeVisible()
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
   await page.keyboard.press('End')
   await expect(button(page, 'Try yours')).toBeInViewport()
   await assertNoClipping(page)
@@ -610,7 +676,7 @@ test('partial years and long service names fit short screens without overlapping
   }
 })
 
-test('the home header explains npm start and copies only the chosen Terminal command', async ({
+test('the file-mode header opens local setup and copies only the chosen Terminal command', async ({
   page,
 }) => {
   await home(page)
@@ -637,9 +703,13 @@ test('the home header explains npm start and copies only the chosen Terminal com
   }
   await button(page, 'npm start').click()
   const modal = page.getByRole('dialog')
-  await expect(modal.getByText('npm start', { exact: true }).first()).toBeVisible()
-  for (const command of ['npm start', 'node aws-wrapped.mjs']) {
-    await button(page, 'Copy ' + command).click()
+  await expect(modal.getByRole('heading', { name: 'Run it locally' })).toBeVisible()
+  for (const [summary, command] of [
+    ['Download a ZIP and use npm start', 'npm start'],
+    ['Prefer a single file?', 'node aws-wrapped.mjs'],
+  ]) {
+    await modal.locator('summary').filter({ hasText: summary }).click()
+    await modal.getByRole('button', { name: 'Copy ' + command, exact: true }).click()
     await expect(page.locator('body')).toHaveAttribute('data-copied', command)
   }
 })
@@ -687,6 +757,7 @@ test('saved HTML imports only its data, with a blank date area on both share siz
   await upload(executable + config('offline'))
   await expect(page.locator('.file-preview')).toContainText('Dec 27')
   await button(page, 'Play my Wrapped').click()
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
   await expect(page.locator('.source-text')).toContainText('Dec 27')
   await page.keyboard.press('End')
   await button(page, 'Get my share card').click()

@@ -15,6 +15,7 @@ const raw = document.getElementById('aw-config')!
 export const config: Config = JSON.parse(raw.textContent || '{}')
 raw.textContent = '{}'
 export const isLocal = config.mode === 'local' && !!config.token
+export const isHosted = !config.mode && /^https?:$/.test(location.protocol)
 export const thisYear = new Date().getUTCFullYear()
 export const year = config.report?.year ?? config.year ?? thisYear
 
@@ -26,7 +27,9 @@ const publicAssets = !isLocal
       licenses: document.getElementById('aw-licenses')!.outerHTML,
       csp: document
         .querySelector('meta[http-equiv="Content-Security-Policy"]')!
-        .outerHTML.replace("connect-src 'self'", "connect-src 'none'"),
+        .outerHTML.replace("connect-src 'self'", "connect-src 'none'")
+        .replace("media-src 'self'", 'media-src')
+        .replace("img-src 'self'", 'img-src'),
     }
   : null
 

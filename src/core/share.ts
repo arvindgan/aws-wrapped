@@ -3,6 +3,20 @@ import { buildScenes, type SceneId, type Tone } from './stories'
 import { compact, money, pct, place, type Insights } from './insights'
 
 export type ShareScene = Exclude<SceneId, 'guess'>
+export const publicShareUrl = creator.site
+export const publicShareHost = new URL(publicShareUrl).hostname
+// Compose URLs are deliberately constant. Recap details belong in the user's image/caption.
+export const socialComposeLinks = {
+  x:
+    'https://x.com/intent/tweet?' +
+    new URLSearchParams({
+      text: 'What’s your cloud personality? Make your AWS Wrapped. #AWSWrapped',
+      url: publicShareUrl,
+    }),
+  linkedin:
+    'https://www.linkedin.com/sharing/share-offsite/?' +
+    new URLSearchParams({ url: publicShareUrl }),
+} as const
 /** The only input to the public image renderer. Never attach a report or raw import here. */
 export interface PublicCard {
   demo: boolean
@@ -132,9 +146,26 @@ export function shareCaption(card: PublicCard) {
     ...values,
     card.coverage,
     card.total ? 'Net cost — ' + card.total : '',
-    'What’s your cloud personality? ' + creator.site,
+    'What’s your cloud personality? ' + publicShareUrl,
     '#AWSWrapped by ' + creator.handle,
   ]
     .filter(Boolean)
     .join('\n')
+}
+
+/** Capability checks never open a share sheet or send anything. Invoke share on a click only. */
+export function nativeSharePayload(
+  card: PublicCard,
+  file: File,
+  canShare: (data: ShareData) => boolean,
+): ShareData | undefined {
+  const full = { title: 'AWS Wrapped', text: shareCaption(card), files: [file] }
+  for (const payload of [full, { files: [file] }]) {
+    try {
+      if (canShare(payload)) return payload
+    } catch {
+      // Some browsers reject mixed file/text payloads but can still share the image.
+    }
+  }
+  return undefined
 }

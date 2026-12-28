@@ -870,3 +870,254 @@ summary {
     height: 10px;
   }
 }
+
+/* Keep the public launcher and its two browser alternatives together. */
+.public-home .actions {
+  width: min(100%, 394px);
+  margin-top: clamp(18px, 2.8svh, 34px);
+}
+.public-home .action-row {
+  display: grid;
+  grid-template-columns: 0.96fr 1.04fr;
+  gap: 13px;
+}
+.public-home .action-row .pill {
+  min-height: clamp(51px, 6.6svh, 58px);
+  padding-inline: 12px;
+}
+.watch-link {
+  color: var(--lavender);
+  white-space: nowrap;
+  letter-spacing: -0.015em;
+}
+.launch {
+  position: relative;
+  margin-bottom: 18px;
+}
+.launch-label,
+.launch-terminal {
+  display: flex;
+  align-items: center;
+}
+.launch-label {
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  color: #dad5e3;
+}
+.launch-label button {
+  min-height: 36px;
+  color: var(--lavender);
+  gap: 4px;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.launch-label button:hover {
+  color: var(--orange);
+}
+.launch-terminal {
+  gap: 10px;
+  padding: 7px 8px 7px 17px;
+  border-radius: 15px;
+  background: #1e1b29;
+  border: 1.3px solid #50485f;
+  box-shadow: inset 0 1px 0 #fff1;
+}
+.launch-terminal > svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+.launch-terminal code {
+  font: 700 18px/1.2 var(--mono);
+  white-space: nowrap;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.launch-terminal code::after {
+  content: '';
+  display: inline-block;
+  width: 0.46em;
+  height: 1.1em;
+  vertical-align: -0.16em;
+  margin-left: 5px;
+  background: var(--lavender);
+  opacity: 0.85;
+  animation: caret 1.2s steps(2) 3;
+}
+@keyframes caret {
+  50% {
+    opacity: 0.13;
+  }
+}
+.launch-terminal button {
+  min-height: 42px;
+  min-width: 91px;
+  margin-left: auto;
+  background: #353043;
+  color: #fff8ef;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 660;
+  padding: 0 10px;
+}
+.launch-terminal button:hover {
+  background: #484056;
+}
+@media (min-width: 851px) and (max-height: 810px) {
+  .public-home .hero {
+    padding-block: 18px;
+  }
+  .public-home .edition {
+    margin-bottom: 14px;
+  }
+  .public-home .headline p {
+    margin-top: 19px;
+  }
+  .public-home .actions {
+    margin-top: 14px;
+  }
+  .public-home .launch {
+    margin-bottom: 14px;
+  }
+  .public-home .hero-art {
+    width: min(105%, 78svh);
+  }
+}
+@media (max-width: 850px) {
+  .public-home .actions {
+    margin-top: 0;
+    width: min(100%, 365px);
+  }
+  .public-home .hero-art {
+    width: min(75vw, 33svh, 415px);
+    margin-block: 8px 0;
+  }
+  .public-home .hero {
+    padding-block: clamp(12px, 2svh, 24px) 14px;
+  }
+  .public-home .headline p {
+    margin-top: 12px;
+  }
+  .public-home .action-row {
+    gap: 11px;
+  }
+  .public-home .action-row .pill {
+    min-height: 49px;
+  }
+  .public-home .mast > div {
+    gap: 18px;
+  }
+  .launch {
+    margin-bottom: 14px;
+  }
+  .launch-terminal {
+    padding: 5px 6px 5px 13px;
+    gap: 6px;
+  }
+  .launch-terminal code {
+    font-size: 16px;
+  }
+  .launch-label {
+    font-size: 13px;
+  }
+  .launch-label button {
+    min-height: 33px;
+  }
+}
+@media (max-width: 760px) {
+  .public-home .mast > div {
+    gap: 6px;
+  }
+  .watch-link {
+    min-width: 42px;
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 475px) {
+  .watch-link span {
+    font-size: 0;
+  }
+  .watch-link span::after {
+    content: 'Video';
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .watch-link span {
+    display: none;
+  }
+  .public-home .mast > div {
+    gap: 0;
+  }
+  .public-home .brand {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .launch-terminal button {
+    min-width: 42px;
+  }
+  .launch-terminal code {
+    font-size: 15px;
+  }
+  .launch-terminal button span {
+    display: none;
+  }
+  .public-home .action-row .pill {
+    font-size: 14px;
+    gap: 5px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 850px) and (max-height: 760px) {
+  .public-home .hero {
+    padding-block: 12px 9px;
+  }
+  .public-home .hero-art {
+    width: min(70vw, 28.8svh);
+    margin-block: 6px 0;
+  }
+  .public-home .launch {
+    margin-bottom: 10px;
+  }
+  .public-home .action-row .pill {
+    min-height: 46px;
+  }
+  .public-home .headline p {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 850px) and (max-height: 650px) {
+  .public-home .hero-art {
+    width: min(63vw, 25svh);
+    margin: 4px auto 0;
+  }
+  .public-home .mast {
+    padding-top: 8px;
+  }
+  .public-home .edition {
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+  .public-home .hero {
+    padding-block: 7px 5px;
+  }
+  .public-home .headline h1 {
+    font-size: min(14vw, 7.6svh);
+  }
+  .public-home .headline p {
+    font-size: 14px;
+    line-height: 1.3;
+    margin-top: 8px;
+  }
+  .public-home .action-row .pill {
+    min-height: 43px;
+  }
+  .launch-terminal {
+    padding-block: 3px;
+  }
+  .public-home .launch {
+    margin-bottom: 9px;
+  }
+}

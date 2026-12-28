@@ -1,6 +1,6 @@
 # AWS Wrapped
 
-[Play the demo](https://awswrapped.com/#demo) · [Import a CSV](https://awswrapped.com/#csv) · [Use an AWS profile](https://awswrapped.com/#local) · [npm](https://www.npmjs.com/package/aws-wrapped)
+[Play the demo](https://awswrapped.com/#demo) · [Watch the 40-second walkthrough](https://awswrapped.com/#walkthrough) · [Import a CSV](https://awswrapped.com/#csv) · [Use an AWS profile](https://awswrapped.com/#local) · [npm](https://www.npmjs.com/package/aws-wrapped)
 
 An open-source year in review for your AWS account. Guess your most expensive service before the reveal, meet your cloud personality and share a card with costs hidden by default.
 
@@ -20,7 +20,7 @@ An open-source year in review for your AWS account. Guess your most expensive se
 npx aws-wrapped
 ```
 
-If npm asks to install [aws-wrapped](https://www.npmjs.com/package/aws-wrapped), check the package name and press `y`. In the browser, choose **Use AWS profile**, check your profile, year and API fees, then select **Generate my Wrapped**. Press Ctrl+C in Terminal to quit. The CLI includes its runtime dependencies.
+If npm asks to install [aws-wrapped](https://www.npmjs.com/package/aws-wrapped), check the package name and press `y`. Leave Terminal running and switch to the browser tab it opens. If you need to open it yourself, copy the full local URL from your terminal, including the port. Choose **Use AWS profile**, check your profile, year and API fees, then select **Generate my Wrapped**. Press Ctrl+C in Terminal to quit. [Find or configure a profile](docs/cli.md#find-or-configure-your-aws-profile). The CLI includes its runtime dependencies.
 
 <details>
 <summary>ZIP, single file and AWS CloudShell</summary>
@@ -39,19 +39,21 @@ With Node.js 22.12 or newer and npm, run this in the repository folder.
 npm ci --ignore-scripts && npm run build && npm start
 ```
 
-Use `npm start` next time. The **npm start** button in the website header shows the Terminal commands and lets you copy them. To open the fictional story immediately, run `npm start -- --demo`. The [CLI guide](docs/cli.md) covers portable downloads, packaged npm installs, export options and troubleshooting.
+Use `npm start` next time. The website shows the one-command launcher and an **AWS profile guide** with setup help. To open the fictional story immediately, run `npm start -- --demo`. The [CLI guide](docs/cli.md) covers portable downloads, packaged npm installs, export options and troubleshooting.
 
 ## How the story works
 
 ![Four demo chapters showing the service lineup, top services, monthly chart and Log Collector personality](https://raw.githubusercontent.com/arvindgan/aws-wrapped/main/docs/images/recap.png)
 
-The 10-card demo includes rankings, a quiz, monthly spending, a peak day, a top region, Lambda invocations, sampled CloudTrail activity, a roast and a personality. A real recap adapts to your data. Monthly CSVs skip daily peaks. Spending-only reports skip operational metrics. A partial year stays labeled with its dates.
+The 16-chapter demo opens with a welcome, then walks through your service lineup, a quiz, rankings, top-three share, monthly spending, biggest jump, peak day, weekend habits, top region, longest streak at number one, Lambda invocations, sampled CloudTrail activity, spending trend, roast and cloud personality.
+
+Your own recap adapts to the available data. Month comparisons use complete months with a meaningful baseline. The weekend comparison needs at least four weeks of continuous daily data. Monthly CSVs skip daily insights, and billing-only recaps skip activity. Partial years retain their date range in the player.
 
 - Swipe or use the arrows. Space pauses the story, Home and End jump to the first and last cards, and Escape closes a dialog or exits the recap.
 - Tap a month to pause and explore it. Open **Details** for exact totals, coverage, assumptions, playback settings and a private offline copy.
 - Audio starts muted. The app honors reduced motion and lets you switch it on or off.
 - To reuse an existing report after an update, choose **Import CSV** and select your saved AWS Wrapped HTML or JSON file. The app reads only the report data. This requires no new AWS calls.
-- Choose **Share** on a card or **Get my share card** at the end. Pick a 1080 × 1350 post or 1080 × 1920 story, check the preview, then download a PNG and copy the caption.
+- Choose **Share** on a card or **Get my share card** at the end. Pick a 1080 × 1350 post or 1080 × 1920 story, then tap the preview to inspect it. Use **Share image** on supported devices, or download the PNG and copy your caption. Each image and caption includes `awswrapped.com`. The X and LinkedIn buttons open a post with the public website link. Attach the PNG yourself. **Copy link** never copies your private recap or local URL.
 
 ## Your data and costs
 
@@ -77,6 +79,6 @@ Vercel serves the contents of `dist/web/` at [awswrapped.com](https://awswrapped
 
 ## Credits
 
-Original illustrations and interface for AWS Wrapped. “Airtime” is an original instrumental generated with OpenAI Sound. Typefaces are Archivo, DM Sans and Space Mono. Icons by Lucide. The app includes third-party licenses under **About → Credits and licenses**.
+Original illustrations and interface for AWS Wrapped. “Airtime” is an original instrumental generated with OpenAI Sound. The narrated [walkthrough](https://awswrapped.com/#walkthrough) features fictional data, AI-generated voices and [English captions](https://awswrapped.com/walkthrough.vtt). Typefaces are Archivo, DM Sans and Space Mono. Icons by Lucide. The app includes third-party licenses under **About → Credits and licenses**.
 
 [MIT license](LICENSE). Independent community project. No affiliation with Amazon Web Services or Spotify.

@@ -11,6 +11,11 @@
 !/scripts/build.mjs
 !/src
 !/src/**
+!/public
+/public/*
+!/public/walkthrough.mp4
+!/public/walkthrough.jpg
+!/public/walkthrough.vtt
 !/examples
 /examples/*
 !/examples/example-monthly.csv

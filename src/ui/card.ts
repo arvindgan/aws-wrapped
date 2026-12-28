@@ -1,5 +1,5 @@
 import { creator } from '../core/author'
-import type { PublicCard } from '../core/share'
+import { publicShareHost, type PublicCard } from '../core/share'
 import { paint } from '../core/stories'
 import { artwork } from './graphics'
 import { logoSrc, stillSrc } from './shared'
@@ -246,7 +246,11 @@ export async function paintCard(card: PublicCard, format: Format) {
   }
   const footer = fg
   const left = 'Made by ' + creator.name + '  ·  ' + creator.handle
-  print(ctx, left, 64, bottom, 27, withCosts ? 528 : 768, footer, {
+  print(ctx, publicShareHost, 64, bottom, 36, withCosts ? 528 : 768, footer, {
+    weight: 800,
+    align: 'left',
+  })
+  print(ctx, left, 64, bottom + 34, 20, 930, footer, {
     family: mono,
     weight: 700,
     align: 'left',

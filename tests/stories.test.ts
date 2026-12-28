@@ -37,11 +37,16 @@ describe('recap story selection', () => {
       'intro',
       'guess',
       'top',
+      'trio',
       'spend',
+      'jump',
       'peak',
+      'weekend',
       'region',
+      'streak',
       'lambda',
       'trail',
+      'trend',
       'roast',
       'personality',
     ])
@@ -243,4 +248,159 @@ describe('recap story selection', () => {
     const cards = JSON.stringify(buildScenes(analyze(source), true))
     expect(cards).not.toMatch(/customer-prod|fictional-secret/)
   })
+})
+
+describe('extended recap scenes', () => {
+  const additions: SceneId[] = ['trio', 'streak', 'jump', 'trend', 'weekend']
+  it.each([2024, 2025, 2026])('gives the fictional %i account all five new stories', (year) => {
+    const cards = buildScenes(analyze(createDemoReport(year)))
+    expect(cards.slice(0, 3).map((card) => card.id)).toEqual(['intro', 'guess', 'top'])
+    expect(cards.at(-1)?.id).toBe('personality')
+    for (const id of additions) {
+      const card = cards.find((item) => item.id === id)
+      expect(card).toBeDefined()
+      expect(card?.tone).not.toBe('midnight')
+      expect(card?.title.length).toBeGreaterThan(0)
+      expect(card?.body.length).toBeGreaterThan(0)
+    }
+  })
+  it('labels all three services and the correct positive-cost denominator', () => {
+    const source = report([
+      row(lambda, 40),
+      row(s3, 30),
+      row(dynamo, 20),
+      row(watch, 10),
+      row('Credits', -50),
+    ])
+    const card = scene(source, 'trio')!
+    expect(card.title).toBe('90%')
+    expect(card.line).toContain('ranked costs')
+    expect(card.body).toContain('Lambda, S3 and DynamoDB')
+  })
+  it('omits concentration for three-service, total-only and unrecognized reports', () => {
+    for (const source of [
+      report([row(lambda, 10), row(s3, 5), row(dynamo, 2)]),
+      report([row('All services', 50)]),
+      report([row('private-one', 50), row('private-two', 20), row(lambda, 5)]),
+    ]) {
+      expect(ids(source)).not.toContain('trio')
+    }
+  })
+  it('names the months for changes and states the net-cost basis', () => {
+    const source = report(
+      [
+        row(lambda, 100, '2025-01-01'),
+        row(lambda, 200, '2025-02-01'),
+        row(lambda, 300, '2025-03-01'),
+      ],
+      { granularity: 'MONTHLY' },
+    )
+    expect(scene(source, 'jump')).toMatchObject({ title: '+100%', line: 'January → February.' })
+    expect(scene(source, 'jump')?.note).toContain('Net cost')
+    expect(scene(source, 'trend')).toMatchObject({
+      title: '200% up',
+      line: 'From January to March.',
+    })
+    expect(scene(source, 'trend')?.note).toContain('complete months')
+  })
+  it('describes equal largest jumps without inventing a unique winner', () => {
+    const source = report(
+      [
+        row(lambda, 100, '2025-01-01'),
+        row(lambda, 200, '2025-02-01'),
+        row(lambda, 400, '2025-03-01'),
+      ],
+      { granularity: 'MONTHLY' },
+    )
+    expect(scene(source, 'jump')?.body).toContain('One of your largest')
+  })
+  it('shows a decline without claiming savings or predicting future bills', () => {
+    const source = report(
+      [
+        row(lambda, 100, '2025-01-01'),
+        row(lambda, 80, '2025-02-01'),
+        row(lambda, 50, '2025-03-01'),
+      ],
+      { granularity: 'MONTHLY' },
+    )
+    const card = scene(source, 'trend')!
+    expect(card.title).toBe('50% down')
+    expect(card.body).toContain('smaller bill')
+    expect(JSON.stringify(card)).not.toMatch(/saved|saving|next month|forecast/i)
+  })
+  it('does not add comparisons to patchy daily imports or duplicate a two-month trend', () => {
+    const patchy = ids(
+      report([row(lambda, 100), row(lambda, 300, '2025-02-02'), row(lambda, 500, '2025-03-02')]),
+    )
+    for (const id of ['streak', 'jump', 'trend', 'weekend']) expect(patchy).not.toContain(id)
+    const twoMonths = report([row(lambda, 100, '2025-01-01'), row(lambda, 200, '2025-02-01')], {
+      granularity: 'MONTHLY',
+    })
+    expect(ids(twoMonths)).toContain('jump')
+    expect(ids(twoMonths)).not.toContain('trend')
+  })
+  it('keeps new shared text free of money and untrusted labels', () => {
+    const demo = createDemoReport(2025)
+    demo.costs.push(row('private-customer-prod', 999999, '2025-01-01'))
+    const cards = buildScenes(analyze(demo)).filter((card) => additions.includes(card.id))
+    expect(JSON.stringify(cards)).not.toMatch(/private-customer-prod|999,999|\$|€|₹|¥/)
+    expect(cards.find((card) => card.id === 'trio')?.body).toContain('CloudWatch')
+  })
+})
+
+it('keeps the expanded 2026 demo copy concise and shareable', () => {
+  expect(
+    buildScenes(analyze(createDemoReport(2026))).filter((card) =>
+      ['trio', 'streak', 'jump', 'trend', 'weekend'].includes(card.id),
+    ),
+  ).toMatchInlineSnapshot(`
+      [
+        {
+          "body": "CloudWatch, Lambda and S3. A trio with expensive taste.",
+          "id": "trio",
+          "label": "The power trio",
+          "line": "of ranked costs. Just three services.",
+          "note": "Three largest positive net service totals",
+          "title": "56.1%",
+          "tone": "lime",
+        },
+        {
+          "body": "Your largest month-to-month jump. The sequel had a bigger budget.",
+          "id": "jump",
+          "label": "The plot twist",
+          "line": "April → May.",
+          "note": "Net cost · Comparable complete months · Small starting bills excluded",
+          "title": "+84.6%",
+          "tone": "melon",
+        },
+        {
+          "body": "Saturday and Sunday came in below the weekday average. Even your bill had weekend plans.",
+          "id": "weekend",
+          "label": "The weekend shift",
+          "line": "per day on weekends.",
+          "note": "Daily net averages · 104 weekend days / 261 weekdays · UTC",
+          "title": "3.4% less",
+          "tone": "sand",
+        },
+        {
+          "body": "January through December. Some acts don’t leave the stage.",
+          "count": 12,
+          "id": "streak",
+          "label": "The longest residency",
+          "line": "of CloudWatch at number one.",
+          "note": "Consecutive complete months · Untied service leader",
+          "title": "12 months",
+          "tone": "pop",
+        },
+        {
+          "body": "Your latest complete month had a bigger bill than your first. The encore got expensive.",
+          "id": "trend",
+          "label": "The closing act",
+          "line": "From January to December.",
+          "note": "Net cost · First and latest complete months",
+          "title": "209.6% up",
+          "tone": "pool",
+        },
+      ]
+    `)
 })

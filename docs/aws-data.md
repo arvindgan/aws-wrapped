@@ -2,6 +2,14 @@
 
 AWS Wrapped reads billing and optional operational metrics after you select an AWS profile and start collection. Demo and CSV modes do not call AWS. The collector does not provision infrastructure, change account settings, enable Cost Explorer, enable logging, or scan resource contents.
 
+## Start with your existing AWS access
+
+Run `npx aws-wrapped` on a computer with Node.js 22.12 or newer. Open the browser tab it launches, or copy the full local URL printed in Terminal. Choose **Use AWS profile**, select a profile and year, optionally choose activity regions, review the query fees and select **Generate my Wrapped**. Keep Terminal running until you finish.
+
+To see your configured profile names, run `aws configure list-profiles` with [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). Your console sign-in and local AWS session are separate. If you have no profile and your organization uses IAM Identity Center, run `aws configure sso --profile "YOUR_PROFILE"` using the organization's SSO start URL and SSO region. Replace `YOUR_PROFILE` with your chosen local profile name. Follow the [official SSO setup guide](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html), then choose **Refresh profiles** inside the local app's setup guide.
+
+For an expired existing SSO session, use `aws sso login --profile "YOUR_PROFILE"` with that profile's name. For other sign-in methods, follow your team's AWS access instructions. AWS Wrapped never asks you to paste access keys into a webpage. If you do not have local access or billing permissions, import a Cost Explorer CSV exported by someone with permission. The [step-by-step local guide](./cli.md#find-or-configure-your-aws-profile) covers setup and missing profiles.
+
 ## Credentials
 
 Selecting a named profile uses the AWS SDK's `fromIni` provider. This supports shared configuration, existing IAM Identity Center sessions, assumed roles and configured credential helpers. The selected profile takes precedence over ambient environment credentials. Without a named profile, the normal Node.js credential chain supports environment credentials and pre-authenticated environments such as AWS CloudShell. Credential helpers configured in your own profile may execute as part of that normal chain.

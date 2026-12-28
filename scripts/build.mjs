@@ -113,8 +113,14 @@ ${site ? '<meta property="og:url" content="' + site + '">\n<link rel="canonical"
 `
 await writeFile(
   dir + '/index.html',
-  html.replace('</title>', () => '</title>' + metadata),
+  html
+    .replace('</title>', () => '</title>' + metadata)
+    .replace('media-src data: blob:', "media-src 'self' data: blob:")
+    .replace('img-src data: blob:', "img-src 'self' data: blob:"),
 )
+for (const asset of ['walkthrough.mp4', 'walkthrough.jpg', 'walkthrough.vtt']) {
+  await copyFile('public/' + asset, dir + '/' + asset)
+}
 await copyFile('docs/images/social-preview.png', dir + '/social-preview.png')
 await writeFile(dir + '/.nojekyll', '')
 console.log('Standalone app · ' + (Buffer.byteLength(html) / 1024).toFixed(0) + ' KiB')

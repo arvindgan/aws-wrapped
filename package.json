@@ -1,6 +1,6 @@
 {
   "name": "aws-wrapped",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn your AWS spending into a private, animated year in review. Use an AWS profile, import a Cost Explorer CSV or try the demo.",
   "license": "MIT",
   "homepage": "https://awswrapped.com",

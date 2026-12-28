@@ -24,6 +24,7 @@ import { artwork } from './graphics'
 import { savePrivateReport } from './config'
 import { SharePanel } from './SharePanel'
 import './story.css'
+import { Welcome } from './Welcome'
 
 type StoryProps = {
   report: Report
@@ -369,10 +370,12 @@ function Celebration() {
 }
 
 const sourceLabels = { demo: 'Demo', aws: 'AWS', csv: 'CSV' }
+// The opening chapter is part of playback only. It never becomes a data or share card.
+const welcome = { id: 'welcome', label: 'Welcome', tone: 'midnight' } as const
 export function Story({ report, exit, create, sound, still, toggleMotion }: StoryProps) {
   const data = useMemo(() => analyze(report), [report])
   const [visible, setVisible] = useState(report.source === 'demo')
-  const cards = useMemo(() => buildScenes(data, visible), [data, visible])
+  const cards = useMemo(() => [welcome, ...buildScenes(data, visible)], [data, visible])
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState('')
   const [paused, setPaused] = useState(still)
@@ -387,7 +390,8 @@ export function Story({ report, exit, create, sound, still, toggleMotion }: Stor
   const live = useRef<HTMLDivElement | null>(null)
   const timeSpent = useRef(0)
   const touch = useRef<{ x: number; y: number } | null>(null)
-  const slideTime = scene.id === 'top' || scene.id === 'spend' ? 11_000 : 8_000
+  const slideTime =
+    scene.id === 'welcome' ? 5_000 : scene.id === 'top' || scene.id === 'spend' ? 11_000 : 8_000
   const next = () => setIndex((i) => Math.min(i + 1, cards.length - 1))
   const previous = () => {
     if (index) setIndex(index - 1)
@@ -484,7 +488,7 @@ export function Story({ report, exit, create, sound, still, toggleMotion }: Stor
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const picture = artwork(scene.id, !still)
+  const picture = scene.id === 'welcome' ? undefined : artwork(scene.id, !still)
   const note =
     scene.id === 'top' && picked
       ? picked === data.top?.name
@@ -496,9 +500,10 @@ export function Story({ report, exit, create, sound, still, toggleMotion }: Stor
       className={'story tone-' + scene.tone + ' scene-' + scene.id}
       style={{ '--wash': paint[scene.tone] } as CSSProperties}
     >
-      {!still && (atEnd || (scene.id === 'top' && picked === data.top?.name)) && (
-        <Celebration key={scene.id} />
-      )}
+      {!still &&
+        (scene.id === 'welcome' || atEnd || (scene.id === 'top' && picked === data.top?.name)) && (
+          <Celebration key={scene.id} />
+        )}
       <header className="story-head story-frame">
         <nav className="seek" aria-label="Recap chapters">
           {cards.map((c, i) => (
@@ -574,67 +579,71 @@ export function Story({ report, exit, create, sound, still, toggleMotion }: Stor
           setHolding(false)
         }}
       >
-        <div
-          className={'scene-content ' + (direction < 0 ? 'reverse' : '')}
-          key={index}
-          aria-live="polite"
-          aria-atomic="true"
-          data-scene={scene.id}
-          data-long-names={
-            data.services.slice(0, 5).some((service) => service.name.length > 12) || undefined
-          }
-        >
-          <section className="stage-copy">
-            <div className="scene-kicker">
-              <span className="star-icon" aria-hidden="true">
-                ✦
-              </span>
-              {scene.label}
-            </div>
-            {note && <b className="answer">{note}</b>}
-            <AnimatedTitle scene={scene} still={still} />
-            {scene.line && <h2>{scene.line}</h2>}
-            <p>{scene.body}</p>
-            {scene.note && <div className="scene-note">{scene.note}</div>}
-            {atEnd && (
-              <button className="pill primary share-cta" onClick={() => setPanel('share')}>
-                <Share2 size={20} />
-                Get my share card
-              </button>
-            )}
-            {atEnd && (
-              <div className="story-credit">
-                <Credit />
+        {scene.id === 'welcome' ? (
+          <Welcome year={report.year} advance={advance} />
+        ) : (
+          <div
+            className={'scene-content ' + (direction < 0 ? 'reverse' : '')}
+            key={index}
+            aria-live="polite"
+            aria-atomic="true"
+            data-scene={scene.id}
+            data-long-names={
+              data.services.slice(0, 5).some((service) => service.name.length > 12) || undefined
+            }
+          >
+            <section className="stage-copy">
+              <div className="scene-kicker">
+                <span className="star-icon" aria-hidden="true">
+                  ✦
+                </span>
+                {scene.label}
               </div>
-            )}
-          </section>
-          <section className="stage-visual" aria-label={quiz ? 'Choose a service' : undefined}>
-            {picture && <img alt="" width="600" height="580" src={picture} draggable="false" />}
-            {quiz && (
-              <div className="guess-list">
-                {quizOptions(data).map((name, i) => (
-                  <button
-                    key={name}
-                    style={{ '--n': i } as CSSProperties}
-                    onClick={() => {
-                      setPicked(name)
-                      advance()
-                    }}
-                  >
-                    <span>{'ABC'[i]}</span>
-                    <strong>{name}</strong>
-                    <ArrowRight size={27} />
-                  </button>
-                ))}
-              </div>
-            )}
-            {scene.id === 'top' && <Ranking data={data} visible={visible} />}
-            {scene.id === 'spend' && (
-              <Chart data={data} visible={visible} onExplore={() => setPaused(true)} />
-            )}
-            {atEnd && <Headliner still={still} />}
-          </section>
-        </div>
+              {note && <b className="answer">{note}</b>}
+              <AnimatedTitle scene={scene} still={still} />
+              {scene.line && <h2>{scene.line}</h2>}
+              <p>{scene.body}</p>
+              {scene.note && <div className="scene-note">{scene.note}</div>}
+              {atEnd && (
+                <button className="pill primary share-cta" onClick={() => setPanel('share')}>
+                  <Share2 size={20} />
+                  Get my share card
+                </button>
+              )}
+              {atEnd && (
+                <div className="story-credit">
+                  <Credit />
+                </div>
+              )}
+            </section>
+            <section className="stage-visual" aria-label={quiz ? 'Choose a service' : undefined}>
+              {picture && <img alt="" width="600" height="580" src={picture} draggable="false" />}
+              {quiz && (
+                <div className="guess-list">
+                  {quizOptions(data).map((name, i) => (
+                    <button
+                      key={name}
+                      style={{ '--n': i } as CSSProperties}
+                      onClick={() => {
+                        setPicked(name)
+                        advance()
+                      }}
+                    >
+                      <span>{'ABC'[i]}</span>
+                      <strong>{name}</strong>
+                      <ArrowRight size={27} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {scene.id === 'top' && <Ranking data={data} visible={visible} />}
+              {scene.id === 'spend' && (
+                <Chart data={data} visible={visible} onExplore={() => setPaused(true)} />
+              )}
+              {atEnd && <Headliner still={still} />}
+            </section>
+          </div>
+        )}
       </div>
 
       <footer className="story-bottom story-frame">
@@ -700,7 +709,13 @@ export function Story({ report, exit, create, sound, still, toggleMotion }: Stor
           toggleCosts={toggleCosts}
         />
       )}
-      {panel === 'share' && <SharePanel data={data} sceneId={scene.id} close={close} />}
+      {panel === 'share' && (
+        <SharePanel
+          data={data}
+          sceneId={scene.id === 'welcome' ? 'personality' : scene.id}
+          close={close}
+        />
+      )}
     </main>
   )
 }

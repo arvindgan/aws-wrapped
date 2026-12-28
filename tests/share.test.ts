@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createDemoReport } from '../src/core/demo'
-import { publicCard, shareCaption } from '../src/core/share'
+import {
+  nativeSharePayload,
+  publicCard,
+  publicShareHost,
+  publicShareUrl,
+  shareCaption,
+  socialComposeLinks,
+} from '../src/core/share'
 import { analyze } from '../src/core/insights'
 import { buildScenes } from '../src/core/stories'
 import { validateReport } from '../src/core/validate-report'
@@ -99,5 +106,82 @@ describe('public images and captions', () => {
   })
   it('cannot export an unavailable story', () => {
     expect(() => publicCard(analyze({ ...sample, costs: [] }), 'spend')).toThrow('unavailable')
+  })
+})
+
+describe('sharing destinations and native payloads', () => {
+  const stats = analyze(createDemoReport(2025))
+  const card = publicCard(stats, 'personality')
+  const file = new File(['synthetic PNG'], 'aws-wrapped-demo-personality-post.png', {
+    type: 'image/png',
+  })
+
+  it('uses the canonical public site for the visible link, image brand and caption', () => {
+    expect(publicShareUrl).toBe('https://awswrapped.com')
+    expect(publicShareHost).toBe('awswrapped.com')
+    expect(shareCaption(card).match(/https?:\/\/\S+/g)).toEqual([publicShareUrl])
+  })
+
+  it('gives social sites only the public app link and a generic launch message', () => {
+    const x = new URL(socialComposeLinks.x)
+    const linkedin = new URL(socialComposeLinks.linkedin)
+    expect(x.origin + x.pathname).toBe('https://x.com/intent/tweet')
+    expect(linkedin.origin + linkedin.pathname).toBe(
+      'https://www.linkedin.com/sharing/share-offsite/',
+    )
+    expect([...x.searchParams.keys()].sort()).toEqual(['text', 'url'])
+    expect([...linkedin.searchParams.keys()]).toEqual(['url'])
+    for (const link of [x, linkedin]) {
+      expect(link.searchParams.get('url')).toBe(publicShareUrl)
+      expect(link.hash).toBe('')
+      expect(link.username).toBe('')
+      expect(link.password).toBe('')
+      expect(decodeURIComponent(link.href)).not.toMatch(
+        /localhost|127\.0\.0\.1|utm_|2025|Net cost|Top service|profile|accountId|credential/,
+      )
+      expect(decodeURIComponent(link.href)).not.toContain(card.title)
+    }
+  })
+
+  it('passes the exact PNG with a safe caption containing the public link when supported', () => {
+    const canShare = vi.fn(() => true)
+    const payload = nativeSharePayload(card, file, canShare)
+    expect(payload).toEqual({ title: 'AWS Wrapped', text: shareCaption(card), files: [file] })
+    expect(canShare).toHaveBeenCalledExactlyOnceWith(payload)
+    expect(payload?.text).not.toMatch(/\$|USD|2025/)
+    expect(payload?.text).toContain('https://awswrapped.com')
+    expect(payload?.files?.[0]).toBe(file)
+  })
+
+  it('respects explicit cost opt-in for native captions', () => {
+    const visible = publicCard(stats, 'personality', true)
+    expect(nativeSharePayload(visible, file, () => true)?.text).toContain(visible.total!)
+    expect(nativeSharePayload(card, file, () => true)?.text).not.toContain(visible.total!)
+  })
+
+  it('falls back to an image-only payload when mixed sharing is unsupported', () => {
+    const canShare = vi.fn((value: ShareData) => !value.text)
+    const payload = nativeSharePayload(card, file, canShare)
+    expect(payload).toEqual({ files: [file] })
+    expect(canShare).toHaveBeenCalledTimes(2)
+    expect(canShare).toHaveBeenLastCalledWith(payload)
+  })
+
+  it('handles browsers that throw during mixed-payload capability checks', () => {
+    expect(
+      nativeSharePayload(card, file, (value) => {
+        if (value.text) throw new TypeError('Unsupported')
+        return true
+      }),
+    ).toEqual({ files: [file] })
+  })
+
+  it('does not offer native sharing if images are unsupported or checks throw', () => {
+    expect(nativeSharePayload(card, file, () => false)).toBeUndefined()
+    expect(
+      nativeSharePayload(card, file, () => {
+        throw new Error('Unavailable')
+      }),
+    ).toBeUndefined()
   })
 })

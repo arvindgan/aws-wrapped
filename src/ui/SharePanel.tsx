@@ -1,8 +1,24 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Check, ChevronDown, Copy, Download, LoaderCircle, ShieldCheck, Share2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Copy,
+  Download,
+  LoaderCircle,
+  ShieldCheck,
+  Share2,
+} from 'lucide-react'
 import type { Insights } from '../core/insights'
 import { buildScenes, type SceneId } from '../core/stories'
-import { publicCard, shareCaption, type ShareScene } from '../core/share'
+import {
+  nativeSharePayload,
+  publicCard,
+  publicShareUrl,
+  shareCaption,
+  socialComposeLinks,
+  type ShareScene,
+} from '../core/share'
 import { Modal } from './shared'
 import { asPng, paintCard, type Format } from './card'
 import { download } from './config'
@@ -20,38 +36,41 @@ export function SharePanel({
   const [choice, setChoice] = useState<ShareScene>(sceneId === 'guess' ? 'personality' : sceneId)
   const [format, setFormat] = useState<Format>('post')
   const [includeMoney, setIncludeMoney] = useState(false)
-  const [preview, setPreview] = useState<{ file: File; url: string; token: string }>()
+  const [preview, setPreview] = useState<{
+    file: File
+    url: string
+    card: ReturnType<typeof publicCard>
+    format: Format
+  }>()
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
-  const [manual, setManual] = useState(false)
+  const [manual, setManual] = useState<'caption' | 'link'>()
+  const [sharing, setSharing] = useState(false)
+  const [enlarged, setEnlarged] = useState(false)
+  const fallback = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const options = useMemo(
     () => buildScenes(data).filter((c) => c.id !== 'guess' && c.id !== 'personality'),
     [data],
   )
   const card = useMemo(() => publicCard(data, choice, includeMoney), [data, choice, includeMoney])
-  const stamp = [format, choice, includeMoney].join('-')
   const caption = shareCaption(card)
   useEffect(() => {
     let alive = true
     let url: string | undefined
     setStatus('')
     setError('')
-    setManual(false)
+    setManual(undefined)
     paintCard(card, format)
       .then(asPng)
       .then((blob) => {
         if (!alive) return
-        const name =
-          'aws-wrapped-' +
-          data.report.year +
-          (card.demo ? '-demo-' : '-') +
-          choice +
-          '-' +
-          format +
-          '.png'
-        const file = new File([blob], name, { type: 'image/png' })
+        const file = new File(
+          [blob],
+          'aws-wrapped-' + (card.demo ? 'demo-' : '') + choice + '-' + format + '.png',
+          { type: 'image/png' },
+        )
         url = URL.createObjectURL(file)
-        setPreview({ file, url, token: stamp })
+        setPreview({ file, url, card, format })
       })
       .catch(() => {
         if (alive)
@@ -61,41 +80,92 @@ export function SharePanel({
       alive = false
       if (url) URL.revokeObjectURL(url)
     }
-  }, [card, choice, data.report.year, format, stamp])
-  const ready = preview?.token === stamp ? preview : undefined
-  const canShare = ready && navigator.canShare?.({ files: [ready.file] })
-  async function copy() {
+  }, [card, choice, format])
+  useEffect(() => {
+    if (manual) {
+      fallback.current?.focus()
+      fallback.current?.select()
+    }
+  }, [manual])
+  const ready = preview?.card === card && preview.format === format ? preview : undefined
+  const payload =
+    ready && typeof navigator.share === 'function' && typeof navigator.canShare === 'function'
+      ? nativeSharePayload(card, ready.file, (value) => navigator.canShare(value))
+      : undefined
+  const canCopyImage =
+    !payload && !!navigator.clipboard?.write && typeof ClipboardItem !== 'undefined'
+  async function copyImage() {
+    if (!ready) return
+    setError('')
+    setManual(undefined)
     try {
-      await navigator.clipboard.writeText(caption)
-      setStatus('Caption copied')
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': ready.file })])
+      setStatus('Image copied. Paste it into your post.')
     } catch {
-      setManual(true)
-      setStatus('Select the caption to copy it.')
+      setError('Copying images is unavailable here. Download the PNG instead.')
+    }
+  }
+  async function copy(kind: 'caption' | 'link') {
+    setError('')
+    try {
+      await navigator.clipboard.writeText(kind === 'caption' ? caption : publicShareUrl)
+      setManual(undefined)
+      setStatus(kind === 'caption' ? 'Caption copied' : 'Public link copied')
+    } catch {
+      setManual(kind)
+      setStatus(
+        'Copy the selected ' +
+          (kind === 'caption' ? 'caption' : 'link') +
+          ' using your device’s copy command.',
+      )
+      if (manual === kind) {
+        fallback.current?.focus()
+        fallback.current?.select()
+      }
     }
   }
   async function native() {
-    if (!ready) return
+    if (!payload || sharing) return
+    setSharing(true)
+    setError('')
     try {
-      await navigator.share({ files: [ready.file] })
-      setStatus('Shared')
+      await navigator.share(payload)
+      setStatus(
+        payload.text
+          ? 'Share sheet opened. Check that your app includes the caption and link.'
+          : 'Image handed to your share sheet. Copy the caption separately if needed.',
+      )
     } catch (e) {
       if ((e as Error).name !== 'AbortError')
         setError('Sharing is unavailable. Download the PNG and attach it to your post.')
+    } finally {
+      setSharing(false)
     }
   }
   return (
     <Modal title="Share your Wrapped" label="Preview before posting" close={close} wide>
       <div className="share-layout">
-        <div className={'card-preview ratio-' + format}>
+        <div className={'card-preview ratio-' + format + (enlarged ? ' enlarged' : '')}>
           {ready ? (
-            <img
-              src={ready.url}
-              alt={
-                'Preview of ' + card.title + ', ' + (card.total ? 'net cost shown' : 'costs hidden')
-              }
-              width="1080"
-              height={format === 'post' ? 1350 : 1920}
-            />
+            <button
+              type="button"
+              onClick={() => setEnlarged(!enlarged)}
+              className="card-zoom"
+              aria-pressed={enlarged}
+              aria-label={enlarged ? 'Shrink preview' : 'Enlarge preview'}
+            >
+              <img
+                src={ready.url}
+                alt={
+                  'Preview of ' +
+                  card.title +
+                  ', ' +
+                  (card.total ? 'net cost shown' : 'costs hidden')
+                }
+                width="1080"
+                height={format === 'post' ? 1350 : 1920}
+              />
+            </button>
           ) : error ? (
             <span>Preview unavailable</span>
           ) : (
@@ -145,38 +215,125 @@ export function SharePanel({
               ? 'Your net cost will appear on the image and in the caption.'
               : 'No currency amounts, profile names or account IDs.'}
           </p>
-          <button
-            className="pill primary stretch"
-            disabled={!ready}
-            onClick={() => {
-              if (ready) {
-                download(ready.file, ready.file.name)
-                setStatus('PNG ready')
-              }
-            }}
-          >
-            <Download size={19} />
-            Download PNG
-          </button>
-          <div className="share-extras">
-            {canShare && (
-              <button className="text-link" onClick={native}>
-                <Share2 size={17} />
-                Share image
+          {payload && (
+            <button
+              className="pill primary stretch"
+              disabled={sharing}
+              onClick={() => void native()}
+            >
+              <Share2 size={19} />
+              {sharing ? 'Opening…' : 'Share image'}
+            </button>
+          )}
+          <div className={payload ? 'share-extras' : ''}>
+            <button
+              className={payload ? 'share-action' : 'pill primary stretch'}
+              disabled={!ready}
+              onClick={() => {
+                if (ready) {
+                  download(ready.file, ready.file.name)
+                  setError('')
+                  setStatus('PNG ready')
+                }
+              }}
+            >
+              <Download size={19} />
+              Download PNG
+            </button>
+            <div className={payload ? 'share-native-caption' : 'share-extras'}>
+              {canCopyImage && (
+                <button className="share-action" disabled={!ready} onClick={copyImage}>
+                  {status.startsWith('Image copied') ? <Check size={17} /> : <Copy size={17} />}Copy
+                  image
+                </button>
+              )}
+              <button className="share-action" onClick={() => void copy('caption')}>
+                {status === 'Caption copied' ? <Check size={17} /> : <Copy size={17} />}Copy caption
               </button>
-            )}
-            <button className="text-link" onClick={copy}>
-              {status === 'Caption copied' ? <Check size={17} /> : <Copy size={17} />}Copy caption
+            </div>
+          </div>
+          <div className="share-platforms" aria-label="Post on social media">
+            <a
+              href={socialComposeLinks.x}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+              aria-describedby="share-platform-help"
+            >
+              <span className="platform-x" aria-hidden="true">
+                𝕏
+              </span>
+              Post on X<ArrowUpRight size={16} />
+              <span className="sr-only"> (opens a new tab)</span>
+            </a>
+            <a
+              href={socialComposeLinks.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+              aria-describedby="share-platform-help"
+            >
+              <span className="platform-in" aria-hidden="true">
+                in
+              </span>
+              LinkedIn
+              <ArrowUpRight size={16} />
+              <span className="sr-only"> (opens a new tab)</span>
+            </a>
+          </div>
+          <p className="share-help" id="share-platform-help">
+            These buttons share the site link. Attach your PNG separately.
+          </p>
+          <div className="share-public-link">
+            <a
+              href={publicShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+            >
+              {publicShareUrl}
+              <span className="sr-only"> (opens a new tab)</span>
+            </a>
+            <button
+              aria-label="Copy link"
+              title="Copy public link"
+              onClick={() => void copy('link')}
+            >
+              {status === 'Public link copied' ? <Check size={16} /> : <Copy size={16} />}Copy link
             </button>
           </div>
-          <small className="share-status" role="status">
-            {status || error}
-          </small>
-          {manual && (
+          <details className="share-tips">
+            <summary>How to post your card</summary>
+            <p>
+              Download the PNG and copy your caption. On X, attach the image and paste your caption
+              over the suggested text. On LinkedIn, start a photo post and add the image and
+              caption. Check the preview before you post. The link opens AWS Wrapped and contains no
+              personal data.
+            </p>
+          </details>
+          <p className={'share-status' + (error ? ' is-error' : '')} role="status">
+            {error || status}
+          </p>
+          {manual === 'caption' && (
             <textarea
+              ref={(node) => {
+                fallback.current = node
+              }}
               className="manual"
               aria-label="Caption"
               value={caption}
+              readOnly
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          )}
+          {manual === 'link' && (
+            <input
+              ref={(node) => {
+                fallback.current = node
+              }}
+              className="manual manual-link"
+              aria-label="Public link"
+              value={publicShareUrl}
               readOnly
               onFocus={(e) => e.currentTarget.select()}
             />

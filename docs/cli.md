@@ -2,15 +2,53 @@
 
 AWS Wrapped opens a local browser app. You can select an existing AWS profile, import a Cost Explorer CSV, or explore a fictional account. Nothing is collected from AWS until you select Generate and acknowledge API charges.
 
-With Node.js 22.12 or newer and npm, run this command in Terminal.
+## From one command to your recap
+
+1. Install [Node.js 22.12 or newer](https://nodejs.org/en/download), which includes npm. Open Terminal on macOS or Linux, or PowerShell on Windows, and run `npx aws-wrapped`.
+2. If npm asks to install [aws-wrapped](https://www.npmjs.com/package/aws-wrapped), check the package name and press `y`. npm downloads the app to its cache. You do not need to clone a repository or install the app globally.
+3. The app opens a browser tab. If it does not open, copy the **full local URL printed in Terminal** into your browser. It starts with `http://127.0.0.1` and includes the port and a local session token. Keep Terminal running while you use the app.
+4. Choose **Use AWS profile**, then select your saved profile and reporting year. **Default AWS session** uses credentials already available to the terminal or the configured default profile. Signing into the AWS website alone does not establish a local AWS session.
+5. Optionally select **Include Lambda and recent CloudTrail activity** and enter the AWS regions you use. Leave this off for a spending recap.
+6. Review the query fees and choose **Generate my Wrapped**. Cost Explorer queries cost $0.01 each on the primary billing view, with at most 25 requests per collection. Optional activity APIs can incur additional charges. The app displays coverage notes for unavailable or incomplete data.
+7. Play your recap, preview a share card and download it. Press Ctrl+C in Terminal when you finish.
 
 ```sh
 npx aws-wrapped
 ```
 
-If npm asks to install [aws-wrapped](https://www.npmjs.com/package/aws-wrapped), check the name and press `y`. The app downloads to npm’s cache and opens a browser tab. No clone or global install is needed. Choose **Use AWS profile**, check the year, profile and fees, then select **Generate my Wrapped**. Press Ctrl+C in Terminal to quit.
+Your credentials stay with the local AWS SDK. The app never asks you to paste access keys into a webpage. AWS is contacted only when you request collection. Demo and CSV modes need no AWS profile or AWS CLI.
 
 Want to avoid Terminal entirely? [Try the demo](https://awswrapped.com/#demo) or [import a Cost Explorer export](https://awswrapped.com/#csv).
+
+## Find or configure your AWS profile
+
+A profile is a saved account and sign-in configuration used by AWS tools on your computer. If your team already provides a profile, use that existing setup. You only need the AWS CLI commands below when discovering or configuring a profile or refreshing an SSO session.
+
+With [AWS CLI v2 installed](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), list your configured names.
+
+```sh
+aws configure list-profiles
+```
+
+Choose the matching name in AWS Wrapped. The [AWS list-profiles reference](https://docs.aws.amazon.com/cli/latest/reference/configure/list-profiles.html) describes this command. If nothing is listed, your terminal may still have a valid environment-based AWS session. Otherwise, configure access using your organization's instructions or import a CSV.
+
+For an organization using IAM Identity Center, create a profile using its SSO start URL and SSO region. Replace `YOUR_PROFILE` with a name you choose, such as `personal`.
+
+```sh
+aws configure sso --profile "YOUR_PROFILE"
+```
+
+Follow the browser sign-in, then choose the account and role you have access to. Get the SSO details from your AWS administrator if you do not know them. The [AWS SSO configuration guide](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html) explains each prompt. For a different authentication method, follow your team's existing AWS setup instructions.
+
+When an existing SSO session expires, replace `YOUR_PROFILE` with that configured profile's name and sign in again.
+
+```sh
+aws sso login --profile "YOUR_PROFILE"
+```
+
+Complete the [AWS browser sign-in](https://docs.aws.amazon.com/cli/latest/reference/sso/login.html), then return to AWS Wrapped. Under **First time using an AWS profile?**, choose **Refresh profiles**, or close and reopen **Use AWS profile**. Select the profile and generate your recap again.
+
+A profile does not grant new permissions. Spending needs Cost Explorer enabled and `ce:GetCostAndUsage`. Activity needs `cloudwatch:GetMetricData` and `cloudtrail:LookupEvents`. If access is missing, ask your AWS administrator or use a Cost Explorer CSV exported by someone with permission. See [AWS data and permissions](./aws-data.md) for coverage, request limits and the read policy.
 
 ## Other ways to run locally
 
@@ -27,7 +65,7 @@ node aws-wrapped.mjs
 A local npm tarball is another option. Use the actual file version you downloaded. Run the command from a clean folder outside any other Node project.
 
 ```sh
-npx --yes --offline ./aws-wrapped-0.1.0.tgz
+npx --yes --offline ./aws-wrapped-0.2.0.tgz
 ```
 
 From a source checkout, install the pinned dependencies and build once.
@@ -57,13 +95,7 @@ aws-wrapped --help
 
 Use `--regions` to opt into activity metrics in up to eight specific regions. Billing coverage and regional activity coverage are described separately in the recap. An unavailable metric stays unavailable. See [AWS data](./aws-data.md) for the collection windows and limits.
 
-If an existing AWS SSO session has expired, sign in using the configured profile and retry.
-
-```sh
-aws sso login --profile personal
-```
-
-The profile must already be configured. AWS documents the [SSO login flow](https://docs.aws.amazon.com/cli/latest/reference/sso/login.html) and [JavaScript credential providers](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html).
+For profile discovery, first-time SSO setup and session renewal, follow [Find or configure your AWS profile](#find-or-configure-your-aws-profile) above.
 
 ## Export a report
 

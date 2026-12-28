@@ -37,9 +37,12 @@ test('creator credits, landing page, help, import, all slides and preview pass a
     await expect(target).toBeFocused()
   }
   await page.getByRole('button', { name: 'Try demo' }).click()
-  for (let i = 0; i < 10; i++) {
+  await expect(page.locator('[data-scene="welcome"]')).toBeVisible()
+  const count = await page.locator('.seek button').count()
+  expect(count).toBeGreaterThanOrEqual(16)
+  for (let i = 0; i < count; i++) {
     await scan(page)
-    if (i < 9) await page.keyboard.press('ArrowRight')
+    if (i < count - 1) await page.keyboard.press('ArrowRight')
   }
   await expect(credit).toBeVisible()
   await page.getByRole('button', { name: 'Get my share card' }).click()
@@ -60,7 +63,7 @@ test('one-command setup and public project links are accessible on mobile', asyn
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(base + '#local')
   await expect(
-    page.getByRole('button', { name: 'Copy npx aws-wrapped', exact: true }),
+    page.getByRole('dialog').getByRole('button', { name: 'Copy npx aws-wrapped', exact: true }),
   ).toBeVisible()
   await scan(page)
   await page.getByText('Using AWS CloudShell?').click()
@@ -93,7 +96,16 @@ test('local profile picker is keyboard accessible and respects a short phone scr
     await expect(page.getByRole('button', { name: 'Generate my Wrapped' })).toBeDisabled()
     await page.getByRole('button', { name: 'us-east-1' }).click()
     await expect(page.getByRole('button', { name: 'Generate my Wrapped' })).toBeEnabled()
-    await page.locator('summary').click()
+    const profileHelp = page
+      .locator('summary')
+      .filter({ hasText: /^First time using an AWS profile\?$/ })
+    await profileHelp.click()
+    await scan(page)
+    await profileHelp.click()
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Permissions and coverage$/ })
+      .click()
     await scan(page)
     const widths = await page
       .getByRole('dialog')

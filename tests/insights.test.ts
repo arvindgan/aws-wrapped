@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   analyze,
   compact,
@@ -517,4 +517,299 @@ describe('fictional demo report', () => {
       ),
     ).toBe(true)
   })
+})
+
+describe('complete calendar comparisons', () => {
+  const monthly = (costs: CostRow[], overrides: Partial<Report> = {}) =>
+    report(costs, { granularity: 'MONTHLY', ...overrides })
+  const dayRows = (start: string, count: number, amount: (date: Date, index: number) => number) =>
+    Array.from({ length: count }, (_, index) => {
+      const date = new Date(Date.parse(start) + index * 86400000)
+      return row(lambda, amount(date, index), date.toISOString().slice(0, 10))
+    })
+  it('calculates trio share using recognized positive net service totals', () => {
+    const result = analyze(
+      report([
+        row(lambda, 40),
+        row(s3, 30),
+        row(watch, 20),
+        row('Amazon DynamoDB', 10),
+        row('Credits', -80),
+        row('private-service', 999),
+      ]),
+    )
+    expect(result.trio?.share).toBeCloseTo(0.9)
+    expect(result.trio?.services.map((item) => item.name)).toEqual(['Lambda', 'S3', 'CloudWatch'])
+    expect(analyze(report([row(lambda, 1), row(s3, 1), row(watch, 1)])).trio).toBeUndefined()
+  })
+  it('breaks monthly leader streaks at tied, missing and nonpositive months', () => {
+    const result = analyze(
+      monthly([
+        row(lambda, 10, '2025-01-01'),
+        row(s3, 5, '2025-01-01'),
+        row(lambda, 20, '2025-02-01'),
+        row(s3, 5, '2025-02-01'),
+        row(lambda, 30, '2025-03-01'),
+        row(s3, 30, '2025-03-01'),
+        row(lambda, 40, '2025-04-01'),
+        row(s3, 5, '2025-04-01'),
+        row(lambda, 50, '2025-05-01'),
+        row(s3, 5, '2025-05-01'),
+        row(lambda, 50, '2025-06-01'),
+        row('Credits', -100, '2025-06-01'),
+        row(lambda, 80, '2025-08-01'),
+      ]),
+    )
+    expect(result.streak).toMatchObject({
+      service: 'Lambda',
+      count: 2,
+      from: { name: 'January' },
+      to: { name: 'February' },
+      tied: true,
+    })
+  })
+  it('detects a monthly tie despite decimal summation noise', () => {
+    const result = analyze(
+      monthly([
+        row(lambda, 1, '2025-01-01'),
+        row(lambda, 0.1, '2025-02-01'),
+        row(lambda, 0.2, '2025-02-01'),
+        row(s3, 0.3, '2025-02-01'),
+        row(lambda, 1, '2025-03-01'),
+      ]),
+    )
+    expect(result.streak).toBeUndefined()
+  })
+  it('compares service net totals after credits and aliases before finding a streak', () => {
+    const result = analyze(
+      monthly([
+        row(lambda, 100, '2025-01-01'),
+        row(lambda, -99, '2025-01-01'),
+        row('S3', 3, '2025-01-01'),
+        row(s3, 2, '2025-02-01'),
+        row('S3', 1, '2025-02-01'),
+        row(lambda, 1, '2025-02-01'),
+      ]),
+    )
+    expect(result.streak).toMatchObject({ service: 'S3', count: 2 })
+  })
+  it('excludes partially covered boundary months and missing daily dates', () => {
+    const partial = analyze(
+      monthly(
+        [
+          row(lambda, 100, '2025-01-01'),
+          row(lambda, 200, '2025-02-01'),
+          row(lambda, 300, '2025-03-01'),
+        ],
+        { start: '2025-01-15', end: '2025-03-20' },
+      ),
+    )
+    expect(partial.completeMonths.map((month) => month.name)).toEqual(['February'])
+    expect(partial.jump).toBeUndefined()
+    expect(partial.trend).toBeUndefined()
+    expect(partial.streak).toBeUndefined()
+    const full = dayRows('2025-01-01', 90, () => 10)
+    const patchy = analyze(
+      report(
+        full.filter((item) => item.date !== '2025-02-15'),
+        { end: '2025-03-31' },
+      ),
+    )
+    expect(patchy.completeMonths.map((month) => month.name)).toEqual(['January', 'March'])
+    expect(patchy.jump).toBeUndefined()
+    expect(patchy.streak).toBeUndefined()
+  })
+  it('does not treat current or future real months as complete', () => {
+    const now = new Date()
+    const year = now.getUTCFullYear()
+    const date = `${year}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`
+    const result = analyze(
+      monthly([row(lambda, 100, date)], { year, start: `${year}-01-01`, end: `${year}-12-31` }),
+    )
+    expect(result.completeMonths).toEqual([])
+  })
+  it('picks percentage increase instead of the greatest absolute increase', () => {
+    const result = analyze(
+      monthly([
+        row(lambda, 100, '2025-01-01'),
+        row(lambda, 300, '2025-02-01'),
+        row(lambda, 700, '2025-03-01'),
+      ]),
+    )
+    expect(result.jump).toMatchObject({
+      change: 2,
+      from: { name: 'January' },
+      to: { name: 'February' },
+      tied: false,
+    })
+  })
+  it('counts billing credits in month comparisons', () => {
+    const result = analyze(
+      monthly([
+        row(lambda, 100, '2025-01-01'),
+        row('Credits', -50, '2025-01-01'),
+        row(lambda, 100, '2025-02-01'),
+      ]),
+    )
+    expect(result.jump?.change).toBe(1)
+  })
+  it('does not jump across missing months or compare a nonpositive base', () => {
+    expect(
+      analyze(monthly([row(lambda, 100, '2025-01-01'), row(lambda, 300, '2025-03-01')])).jump,
+    ).toBeUndefined()
+    for (const value of [0, -10, 0.00001]) {
+      const result = analyze(
+        monthly([
+          row(lambda, value, '2025-01-01'),
+          row(lambda, 100, '2025-02-01'),
+          row(lambda, 200, '2025-03-01'),
+        ]),
+      )
+      expect(result.jump).toMatchObject({
+        change: 1,
+        from: { name: 'February' },
+        to: { name: 'March' },
+      })
+      expect(result.trend).toBeUndefined()
+    }
+  })
+  it('suppresses unusual tiny bases relative to other complete months', () => {
+    const result = analyze(
+      monthly([
+        row(lambda, 1, '2025-01-01'),
+        row(lambda, 10000, '2025-02-01'),
+        row(lambda, 10001, '2025-03-01'),
+      ]),
+    )
+    expect(result.jump).toBeUndefined()
+    expect(result.trend).toBeUndefined()
+  })
+  it('uses currency precision for baseline thresholds', () => {
+    const costs = [row(lambda, 2, '2025-01-01'), row(lambda, 4, '2025-02-01')]
+    expect(analyze(monthly(costs, { currency: 'USD' })).jump?.change).toBe(1)
+    expect(analyze(monthly(costs, { currency: 'JPY' })).jump).toBeUndefined()
+    expect(
+      analyze(
+        monthly(
+          costs.map((item) => ({ ...item, amount: item.amount / 10 })),
+          { currency: 'KWD' },
+        ),
+      ).jump?.change,
+    ).toBe(1)
+  })
+  it('compares first and latest complete months without claiming a continuous trend', () => {
+    const result = analyze(
+      monthly(
+        [
+          row(lambda, 100, '2025-01-01'),
+          row(lambda, 1000, '2025-02-01'),
+          row(lambda, 50, '2025-03-01'),
+          row(lambda, 5000, '2025-04-01'),
+        ],
+        { end: '2025-04-15' },
+      ),
+    )
+    expect(result.trend).toMatchObject({
+      change: -0.5,
+      from: { name: 'January' },
+      to: { name: 'March' },
+    })
+  })
+  it('omits redundant two-month endpoints and negligible changes', () => {
+    expect(
+      analyze(monthly([row(lambda, 100, '2025-01-01'), row(lambda, 200, '2025-02-01')])).trend,
+    ).toBeUndefined()
+    const flat = analyze(
+      monthly([
+        row(lambda, 100, '2025-01-01'),
+        row(lambda, 100.1, '2025-02-01'),
+        row(lambda, 100.5, '2025-03-01'),
+      ]),
+    )
+    expect(flat.jump).toBeUndefined()
+    expect(flat.trend).toBeUndefined()
+  })
+  it('compares average daily costs with the correct weekday and weekend denominators', () => {
+    const costs = dayRows('2025-01-06', 28, (date) =>
+      [0, 6].includes(date.getUTCDay()) ? 150 : 100,
+    )
+    const result = analyze(report(costs, { start: '2025-01-06', end: '2025-02-02' }))
+    expect(result.weekend).toMatchObject({
+      weekendAverage: 150,
+      weekdayAverage: 100,
+      change: 0.5,
+      weekendDays: 8,
+      weekdayDays: 20,
+    })
+  })
+  it('treats observed zero weekends as a genuine lower average', () => {
+    const costs = dayRows('2025-01-06', 28, (date) => ([0, 6].includes(date.getUTCDay()) ? 0 : 100))
+    expect(analyze(report(costs, { start: '2025-01-06', end: '2025-02-02' })).weekend?.change).toBe(
+      -1,
+    )
+  })
+  it('omits weekend claims for missing dates, negative days, short windows and zero baselines', () => {
+    const costs = dayRows('2025-01-06', 28, (date) =>
+      [0, 6].includes(date.getUTCDay()) ? 150 : 100,
+    )
+    for (const modified of [
+      costs.slice(1),
+      costs.map((item, i) => (i === 0 ? { ...item, amount: -1 } : item)),
+      costs.map((item) => ({ ...item, amount: 0 })),
+    ]) {
+      expect(
+        analyze(report(modified, { start: '2025-01-06', end: '2025-02-02' })).weekend,
+      ).toBeUndefined()
+    }
+    expect(
+      analyze(report(costs.slice(0, 21), { start: '2025-01-06', end: '2025-01-26' })).weekend,
+    ).toBeUndefined()
+    expect(analyze(monthly([row(lambda, 100, '2025-01-01')])).weekend).toBeUndefined()
+  })
+  it('adds all services on a date before computing daily averages', () => {
+    const costs = dayRows('2025-01-06', 28, () => 100)
+    const credits = costs
+      .filter((item) => [0, 6].includes(new Date(item.date).getUTCDay()))
+      .map((item) => ({ ...item, service: 'Credits', amount: -50 }))
+    const result = analyze(
+      report([...costs, ...credits], { start: '2025-01-06', end: '2025-02-02' }),
+    )
+    expect(result.weekend).toMatchObject({ weekdayAverage: 100, weekendAverage: 50, change: -0.5 })
+  })
+})
+
+it('excludes the in-progress UTC day from weekend comparisons', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-28T16:00:00Z'))
+  try {
+    const costs = Array.from({ length: 29 }, (_, i) => {
+      const date = new Date(Date.parse('2026-11-30') + i * 86400000)
+      return row(
+        lambda,
+        i === 28 ? 1e12 : [0, 6].includes(date.getUTCDay()) ? 150 : 100,
+        date.toISOString().slice(0, 10),
+      )
+    })
+    const result = analyze(report(costs, { year: 2026, start: '2026-11-30', end: '2026-12-28' }))
+    expect(result.weekend).toMatchObject({
+      change: 0.5,
+      weekdayDays: 20,
+      weekendDays: 8,
+      end: '2026-12-27',
+    })
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('does not turn sub-percent weekend noise into a story', () => {
+  const costs = Array.from({ length: 28 }, (_, i) => {
+    const date = new Date(Date.parse('2025-01-06') + i * 86400000)
+    return row(
+      lambda,
+      [0, 6].includes(date.getUTCDay()) ? 100.5 : 100,
+      date.toISOString().slice(0, 10),
+    )
+  })
+  expect(analyze(report(costs, { start: '2025-01-06', end: '2025-02-02' })).weekend).toBeUndefined()
 })

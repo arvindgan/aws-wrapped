@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { config, year, isLocal } from './config'
+import { config, year, isLocal, isHosted } from './config'
 import { createDemoReport } from '../core/demo'
 import type { Report } from '../core/types'
 import { Story } from './Story'
@@ -9,7 +9,7 @@ import { useSound } from './shared'
 
 // Public shortcuts only choose a screen. They never carry a report, list local
 // profiles or authorize any queries.
-const entry = !config.mode && /^https?:$/.test(location.protocol) ? location.hash : ''
+const entry = isHosted ? location.hash : ''
 
 export function App() {
   const sound = useSound()
@@ -24,13 +24,20 @@ export function App() {
         ? 'file'
         : entry === '#local'
           ? 'local'
-          : undefined,
+          : entry === '#walkthrough'
+            ? 'walkthrough'
+            : undefined,
   )
   useEffect(() => {
-    if (['#demo', '#csv', '#local'].includes(entry)) {
+    if (['#demo', '#csv', '#local', '#walkthrough'].includes(entry)) {
       history.replaceState(null, '', location.pathname + location.search)
     }
   }, [])
+  // Don't layer the story soundtrack over the instructional film.
+  const show = (target: Panel) => {
+    if (target === 'walkthrough' && sound.on) void sound.toggle()
+    setPanel(target)
+  }
   const open = (data: Report) => {
     setReport(data)
     setPanel(undefined)
@@ -63,7 +70,7 @@ export function App() {
         />
       ) : (
         <Home
-          show={setPanel}
+          show={show}
           demo={demo}
           sound={sound}
           still={still}
@@ -76,7 +83,7 @@ export function App() {
           key={panel}
           panel={panel}
           close={() => setPanel(undefined)}
-          show={setPanel}
+          show={show}
           demo={demo}
           open={open}
         />

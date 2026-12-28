@@ -1,0 +1,103 @@
+.modal.wide:has(.walkthrough) {
+  width: min(940px, calc(100vw - 26px), max(610px, (100dvh - 274px) * 16 / 9 + 68px));
+}
+.modal:has(.walkthrough) .dialog-inner {
+  padding: 28px 30px 14px;
+}
+.modal:has(.walkthrough) h2 {
+  margin-right: 30px;
+  font-size: clamp(24px, 4.5vw, 32px);
+}
+.walkthrough video {
+  display: block;
+  width: 100%;
+  background: var(--night);
+  border-radius: 15px;
+  aspect-ratio: 16/9;
+  margin-top: 19px;
+}
+.walkthrough video:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+.walk-chapters,
+.walk-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.walk-chapters {
+  margin: 9px -5px 8px;
+  gap: 3px;
+}
+.walk-chapters button {
+  font-size: 14px;
+  padding: 8px 7px;
+  font-weight: 670;
+  color: var(--muted);
+  min-height: 40px;
+  letter-spacing: -0.015em;
+  gap: 6px;
+  flex: auto;
+  border-radius: 12px;
+}
+.walk-chapters button span {
+  font: 700 12px var(--mono);
+}
+.walk-chapters button:hover,
+.walk-chapters button[aria-current] {
+  color: var(--green);
+  background: #34313f;
+}
+.walk-footer {
+  justify-content: flex-end;
+  gap: 0 20px;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+.walk-footer .text-link {
+  margin: 0;
+  font-size: 14px;
+  min-height: 40px;
+  gap: 6px;
+}
+.walk-footer button:first-child {
+  color: var(--orange);
+  margin-right: auto;
+}
+.walk-url {
+  font: 600 14px var(--body);
+  color: var(--paper);
+  background: var(--night);
+  border: 1px solid var(--edge);
+  width: 100%;
+  border-radius: 8px;
+  padding: 10px;
+}
+@media (max-width: 675px) {
+  .modal:has(.walkthrough) .dialog-inner {
+    padding: 24px 16px 12px;
+  }
+  .walkthrough video {
+    border-radius: 10px;
+    margin-top: 14px;
+  }
+  .walk-chapters button {
+    padding: 6px;
+    flex: 1 0 28%;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .walk-footer {
+    gap: 0 14px;
+    justify-content: space-around;
+  }
+  .walk-footer button:first-child {
+    width: 100%;
+    margin: 0;
+  }
+  .walk-footer .text-link {
+    font-size: 13px;
+  }
+}

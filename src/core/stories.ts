@@ -15,6 +15,11 @@ export type SceneId =
   | 'intro'
   | 'guess'
   | 'top'
+  | 'trio'
+  | 'streak'
+  | 'jump'
+  | 'trend'
+  | 'weekend'
   | 'spend'
   | 'peak'
   | 'region'
@@ -58,6 +63,11 @@ export function buildScenes(insights: Insights, showMoney = false): Scene[] {
     peakRatio,
     watchVsLambda,
     award,
+    trio,
+    streak,
+    jump,
+    trend,
+    weekend,
   } = insights
   const { activity, currency } = report
   const formatter = (n: number) => money(n, currency, true)
@@ -105,6 +115,22 @@ export function buildScenes(insights: Insights, showMoney = false): Scene[] {
         (showMoney ? ' That’s ' + formatter(top.value) + '.' : ''),
       note: 'Positive net service costs only',
     })
+  if (trio)
+    cards.push({
+      id: 'trio',
+      tone: 'lime',
+      label: 'The power trio',
+      title: pct(trio.share),
+      line: 'of ranked costs. Just three services.',
+      body:
+        trio.services[0].name +
+        ', ' +
+        trio.services[1].name +
+        ' and ' +
+        trio.services[2].name +
+        '. A trio with expensive taste.',
+      note: 'Three largest positive net service totals',
+    })
   if (peakMonth && months.length > 1 && peakMonth.value > 0) {
     const tied = months.some((m) => m !== peakMonth && tiedCost(m.value, peakMonth.value))
     const share = months.reduce((amount, m) => amount + Math.max(0, m.value), 0)
@@ -146,6 +172,19 @@ export function buildScenes(insights: Insights, showMoney = false): Scene[] {
       note: 'Net cost by calendar month',
     })
   }
+  if (jump)
+    cards.push({
+      id: 'jump',
+      tone: 'melon',
+      label: 'The plot twist',
+      title: '+' + pct(jump.change),
+      line: jump.from.name + ' → ' + jump.to.name + '.',
+      body:
+        (jump.tied
+          ? 'One of your largest month-to-month jumps.'
+          : 'Your largest month-to-month jump.') + ' The sequel had a bigger budget.',
+      note: 'Net cost · Comparable complete months · Small starting bills excluded',
+    })
   if (strongestDay && peakRatio && peakRatio >= 1.2)
     cards.push({
       id: 'peak',
@@ -157,6 +196,24 @@ export function buildScenes(insights: Insights, showMoney = false): Scene[] {
         ? formatter(strongestDay.value) + ' in a single day. What did you ship?'
         : 'One day, one very loud bill. What did you ship?',
       note: 'Highest cost among reported days · UTC',
+    })
+  if (weekend)
+    cards.push({
+      id: 'weekend',
+      tone: 'sand',
+      label: 'The weekend shift',
+      title: pct(Math.abs(weekend.change)) + (weekend.change > 0 ? ' more' : ' less'),
+      line: 'per day on weekends.',
+      body:
+        weekend.change > 0
+          ? 'Saturday and Sunday beat the weekday average. Your bill worked weekends.'
+          : 'Saturday and Sunday came in below the weekday average. Even your bill had weekend plans.',
+      note:
+        'Daily net averages · ' +
+        integer(weekend.weekendDays) +
+        ' weekend days / ' +
+        integer(weekend.weekdayDays) +
+        ' weekdays · UTC',
     })
   if (regions.length) {
     const region = regions[0]
@@ -182,6 +239,19 @@ export function buildScenes(insights: Insights, showMoney = false): Scene[] {
       note: region.name + ' · Positive net region totals',
     })
   }
+  if (streak)
+    cards.push({
+      id: 'streak',
+      tone: 'pop',
+      label: 'The longest residency',
+      title: integer(streak.count) + ' months',
+      count: streak.count,
+      line: 'of ' + streak.service + ' at number one.',
+      body: streak.from.name + ' through ' + streak.to.name + '. Some acts don’t leave the stage.',
+      note:
+        'Consecutive complete months · Untied service leader' +
+        (streak.tied ? ' · Earliest of equal-length runs' : ''),
+    })
   if (
     activity &&
     (activity.lambdaInvocations !== undefined || activity.lambdaErrors !== undefined)
@@ -233,6 +303,19 @@ export function buildScenes(insights: Insights, showMoney = false): Scene[] {
       note: range(start, end) + ' · ' + (truncated ? 'Partial sample' : 'Recent window'),
     })
   }
+  if (trend)
+    cards.push({
+      id: 'trend',
+      tone: 'pool',
+      label: 'The closing act',
+      title: pct(Math.abs(trend.change)) + (trend.change > 0 ? ' up' : ' down'),
+      line: 'From ' + trend.from.name + ' to ' + trend.to.name + '.',
+      body:
+        trend.change > 0
+          ? 'Your latest complete month had a bigger bill than your first. The encore got expensive.'
+          : 'Your latest complete month had a smaller bill than your first. A quieter closing act.',
+      note: 'Net cost · First and latest complete months',
+    })
   if (watchVsLambda) {
     cards.push({
       id: 'roast',

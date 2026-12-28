@@ -364,8 +364,15 @@ export async function main(args = process.argv.slice(2)): Promise<LocalServer | 
       ...(report ? { report } : {}),
     },
   })
+  const nextStep =
+    report || options.demo
+      ? 'Use the arrows to explore your recap. Choose Share to preview a card.'
+      : (options.profile || options.regions
+          ? 'Check your profile and year.'
+          : 'Choose Use AWS profile, then select your profile and year.') +
+        '\nReview the query fees, then choose Generate my Wrapped.\nYou can also try the demo or import a Cost Explorer CSV.'
   process.stdout.write(
-    `\nAWS Wrapped is ready\n${local.url}\n\nYour recap runs on this device. AWS collection starts only when you choose Generate.\nPress Ctrl+C to stop.\n`,
+    `\nAWS Wrapped is ready\n${local.url}\n\nOpen the local link above if the browser didn't open. Keep Terminal running.\n${nextStep}\n\nYour recap runs on this device. AWS collection starts only when you choose Generate.\nPress Ctrl+C to stop.\n`,
   )
   const stop = async () => {
     process.off('SIGINT', stop)

@@ -22,6 +22,10 @@ You can try a fictional account, import a Cost Explorer CSV in your browser, or 
 
 What would your cloud personality be? Try it at https://awswrapped.com
 
+## Follow-up
+
+See how to use your own profile, check query fees and save a share card in the [40-second walkthrough](https://awswrapped.com/#walkthrough). With Node.js 22.12+ installed, run `npx aws-wrapped`. You can also [import a Cost Explorer CSV](https://awswrapped.com/#csv) right in your browser.
+
 ## Media
 
 - For a landscape image or link preview, use `AWS-Wrapped-cover.png` at 1200 × 630.

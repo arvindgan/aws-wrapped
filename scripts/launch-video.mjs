@@ -16,6 +16,7 @@ const sourceCard =
   (await readFile('release/social/card-post-personality.png')).toString('base64')
 const shots = [
   ['home', 2],
+  ['welcome', 2],
   ['intro', 2],
   ['guess', 2],
   ['top', 3],
@@ -27,8 +28,19 @@ const shots = [
   ['roast', 3],
   ['personality', 3],
   ['share', 2],
-  ['outro', 5],
+  ['outro', 3],
 ]
+const videoSeconds = shots.reduce((total, [, seconds]) => total + seconds, 0)
+const chapterLabels = {
+  guess: 'Quick guess',
+  spend: 'The monthly mix',
+  peak: 'Peak day',
+  region: 'Home region',
+  lambda: 'AWS Lambda',
+  trail: 'CloudTrail · Recent activity',
+  roast: 'A gentle roast',
+  personality: 'Your cloud personality',
+}
 const settings = {
   viewport: { width: 405, height: 720 },
   deviceScaleFactor: proof ? 1 : 8 / 3,
@@ -56,7 +68,9 @@ const style = `
 // on the recording surface so the clock can seek each animation deterministically.
 async function prepare(page, scene) {
   const press = async (locator) => locator.evaluate((el) => el.click())
-  if (scene === 'intro') await press(page.getByRole('button', { name: 'Try demo' }))
+  if (scene === 'welcome') await press(page.getByRole('button', { name: 'Try demo', exact: true }))
+  else if (scene === 'intro')
+    await press(page.getByRole('button', { name: 'Start my Wrapped', exact: true }))
   else if (scene === 'top')
     await press(page.locator('.guess-list button').filter({ hasText: 'CloudWatch' }))
   else if (scene === 'share') {
@@ -75,7 +89,11 @@ async function prepare(page, scene) {
       content.querySelector('.signature strong').textContent = credit
       document.body.replaceChildren(content)
     }, sourceCard)
-  } else if (scene !== 'home') await press(page.locator('.circle.filled'))
+  } else if (scene !== 'home') {
+    const label = chapterLabels[scene]
+    if (!label) throw new Error('Missing chapter navigation for ' + scene)
+    await press(page.getByRole('button', { name: 'Go to ' + label, exact: true }))
+  }
   if (!['home', 'share', 'outro'].includes(scene)) {
     const active = await page.locator('[data-scene]').getAttribute('data-scene')
     if (active !== scene) throw Error('Unexpected scene ' + active + ' at ' + scene)
@@ -86,11 +104,13 @@ async function prepare(page, scene) {
     const selector =
       scene === 'home'
         ? '.hero .primary'
-        : scene === 'guess'
-          ? '.guess-list button'
-          : scene === 'personality'
-            ? '.share-cta'
-            : null
+        : scene === 'welcome'
+          ? '[data-scene="welcome"] button'
+          : scene === 'guess'
+            ? '.guess-list button'
+            : scene === 'personality'
+              ? '.share-cta'
+              : null
     const target = selector
       ? Array.from(document.querySelectorAll(selector)).find(
           (el) => scene !== 'guess' || el.textContent.includes('CloudWatch'),
@@ -184,7 +204,7 @@ await makePreview(settings, async (page) => {
           '-map',
           '1:a',
           '-t',
-          '32',
+          String(videoSeconds),
           '-vf',
           'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p',
           '-c:v',
@@ -204,7 +224,7 @@ await makePreview(settings, async (page) => {
           '-movflags',
           '+faststart',
           '-af',
-          'afade=t=out:st=31.24:d=0.76',
+          'afade=t=out:st=' + (videoSeconds - 0.76).toFixed(2) + ':d=0.76',
           '-c:a',
           'aac',
           '-b:a',
@@ -247,7 +267,7 @@ await makePreview(settings, async (page) => {
   }
   if (finished) {
     const [exit] = await finished
-    if (exit !== 0 || frameNumber !== 32 * fps) throw Error('Incomplete video render.')
+    if (exit !== 0 || frameNumber !== videoSeconds * fps) throw Error('Incomplete video render.')
     console.log('Saved ' + output)
   }
 })

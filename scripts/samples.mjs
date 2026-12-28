@@ -22,7 +22,10 @@ await makePreview({}, async (page) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Try demo' }).click()
   const photos = []
-  for (let i = 0; i < 10; i++) {
+  await page.locator('[data-scene="welcome"]').waitFor()
+  const count = await page.locator('.seek button').count()
+  if (count < 16) throw new Error('Expected the full demo chapter set')
+  for (let i = 0; i < count; i++) {
     const scene = await page.locator('[data-scene]').getAttribute('data-scene')
     const path = 'artifacts/390-' + i + '-' + scene + '.png'
     await capture(path)
@@ -30,8 +33,9 @@ await makePreview({}, async (page) => {
       photos.push('data:image/png;base64,' + (await page.screenshot()).toString('base64'))
     if (scene === 'guess')
       await page.locator('.guess-list button').filter({ hasText: 'CloudWatch' }).click()
-    else if (i < 9) await page.keyboard.press('ArrowRight')
+    else if (i < count - 1) await page.keyboard.press('ArrowRight')
   }
+  await page.locator('[data-scene="personality"]').waitFor()
   await page.getByRole('button', { name: 'Get my share card' }).click()
   const choice = page.getByLabel('Card', { exact: true })
   const preview = page.locator('.card-preview img')

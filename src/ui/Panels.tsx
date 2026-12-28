@@ -26,6 +26,7 @@ import type { Report } from '../core/types'
 import { isLocal, config, year, thisYear, localApi, download } from './config'
 import { Credit, Modal } from './shared'
 import type { Panel } from './Home'
+import { Walkthrough } from './Walkthrough'
 import './panels.css'
 
 type Actions = {
@@ -268,6 +269,7 @@ function AwsPanel({ close, show, open }: Actions) {
   const [regionText, setRegionText] = useState(config.regions?.join(', ') ?? '')
   const [error, setError] = useState('')
   const [reading, setReading] = useState(true)
+  const [profileRefresh, setProfileRefresh] = useState(0)
   const [loading, setLoading] = useState(false)
   const currentRequest = useRef<AbortController | null>(null)
   const regions = [
@@ -284,18 +286,23 @@ function AwsPanel({ close, show, open }: Actions) {
   const years = [...new Set([thisYear, thisYear - 1, year])]
   useEffect(() => {
     const controller = new AbortController()
+    setReading(true)
     localApi('profiles', undefined, controller.signal)
       .then((r) => r.json())
-      .then((data) => setChoices(data.profiles))
+      .then((data) => {
+        if (!controller.signal.aborted) setChoices(data.profiles)
+      })
       .catch((e) => {
         if (!controller.signal.aborted) setError(e.message)
       })
-      .finally(() => setReading(false))
+      .finally(() => {
+        if (!controller.signal.aborted) setReading(false)
+      })
     return () => {
       controller.abort()
       currentRequest.current?.abort()
     }
-  }, [])
+  }, [profileRefresh])
   const generate = async () => {
     if (loading || regionError) return
     const controller = new AbortController()
@@ -350,8 +357,8 @@ function AwsPanel({ close, show, open }: Actions) {
       ) : (
         <>
           <p>
-            Use an existing AWS session on this device. Your credentials stay with the local AWS
-            SDK.
+            Choose your saved AWS profile and year. Add activity if you want it, review the fees,
+            then generate your recap.
           </p>
           <div className="fields">
             <label className="field">
@@ -385,6 +392,12 @@ function AwsPanel({ close, show, open }: Actions) {
               </span>
             </label>
           </div>
+          {!reading && !profileNames.length && (
+            <p className="profile-hint">
+              No named profiles found. Use <strong>Default AWS session</strong> if your terminal
+              already has AWS credentials, or follow the setup guide below.
+            </p>
+          )}
           <label className="tick">
             <input type="checkbox" checked={extra} onChange={(e) => setExtra(e.target.checked)} />
             <span>Include Lambda and recent CloudTrail activity</span>
@@ -429,12 +442,20 @@ function AwsPanel({ close, show, open }: Actions) {
               )}
             </div>
           )}
+          <ProfileSetup
+            refresh={() => {
+              setError('')
+              setProfileRefresh((value) => value + 1)
+            }}
+            reading={reading}
+          />
           <details>
             <summary>Permissions and coverage</summary>
             <ul className="notes">
               <li>
-                Enable Cost Explorer and grant <code>ce:GetCostAndUsage</code>. A management account
-                may include other accounts in your organization.
+                Spending needs Cost Explorer enabled and <code>ce:GetCostAndUsage</code> access. Ask
+                your AWS administrator if you need access. A management account may include other
+                accounts in your organization.
               </li>
               <li>
                 Activity uses <code>cloudwatch:GetMetricData</code> and{' '}
@@ -457,8 +478,9 @@ function AwsPanel({ close, show, open }: Actions) {
           )}
           <p className="fine charge">
             <ShieldCheck size={17} />
-            Generate runs read-only queries. Cost Explorer costs $0.01 per request, up to $0.25 per
-            run on the primary view.{extra ? ' Activity API charges may also apply.' : ''}
+            Generate runs read-only queries using your local credentials. Cost Explorer costs $0.01
+            per request, up to $0.25 per run on the primary view.
+            {extra ? ' Activity API charges may also apply.' : ''}
           </p>
           <button
             className="pill primary stretch"
@@ -509,6 +531,85 @@ function TerminalCommand({ command, primary = false }: { command: string; primar
   )
 }
 
+function ProfileSetup({ refresh, reading = false }: { refresh?: () => void; reading?: boolean }) {
+  return (
+    <details className="profile-setup">
+      <summary>First time using an AWS profile?</summary>
+      <p>
+        A profile is a saved account and sign-in configuration on your computer. Your AWS console
+        login and your local AWS session are separate. Never paste access keys into AWS Wrapped.
+      </p>
+      <ol className="setup-help">
+        <li>
+          <strong>Find an existing profile</strong>
+          <p>
+            With the{' '}
+            <a
+              href="https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              AWS CLI installed
+            </a>
+            , run this in Terminal. Choose one of the names it lists in AWS Wrapped.
+          </p>
+          <TerminalCommand command="aws configure list-profiles" />
+        </li>
+        <li>
+          <strong>Set up SSO if you need a profile</strong>
+          <p>
+            If your organization uses IAM Identity Center, use its SSO start URL and SSO region.
+            Replace <code>YOUR_PROFILE</code> with a name you choose, such as <code>personal</code>.
+          </p>
+          <TerminalCommand command={'aws configure sso --profile "YOUR_PROFILE"'} />
+          <p>
+            Follow the browser sign-in and choose an account and role you have access to. See the{' '}
+            <a
+              href="https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              AWS SSO setup guide
+            </a>
+            . For another sign-in method, use your team’s existing AWS setup instructions.
+          </p>
+        </li>
+        <li>
+          <strong>Sign in when your SSO session expires</strong>
+          <p>
+            Replace <code>YOUR_PROFILE</code> with your existing profile name.
+          </p>
+          <TerminalCommand command={'aws sso login --profile "YOUR_PROFILE"'} />
+          <p>
+            Complete the{' '}
+            <a
+              href="https://docs.aws.amazon.com/cli/latest/reference/sso/login.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              AWS browser sign-in
+            </a>
+            , then return here. Refresh the profile list after creating a profile.
+          </p>
+        </li>
+      </ol>
+      {refresh ? (
+        <button className="text-link" onClick={refresh} disabled={reading}>
+          {reading ? 'Refreshing profiles…' : 'Refresh profiles'} <ArrowRight size={16} />
+        </button>
+      ) : (
+        <p>
+          In the local app, reopen <strong>Use AWS profile</strong> to refresh the list.
+        </p>
+      )}
+      <p>
+        No local AWS access or billing permissions? Import a Cost Explorer CSV exported by someone
+        with permission. Demo and CSV modes need no AWS profile or AWS CLI.
+      </p>
+    </details>
+  )
+}
+
 function LocalGuide({ show, close }: Actions) {
   const hosted = !config.mode && /^https?:$/.test(location.protocol)
   return (
@@ -518,15 +619,21 @@ function LocalGuide({ show, close }: Actions) {
           <Check size={17} /> The local app is running.
         </p>
       )}
-      {hosted ? (
-        <>
-          <p>
-            Run this in Terminal on a computer with{' '}
-            <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">
-              Node.js 22.12+
-            </a>{' '}
-            and an AWS profile.
-          </p>
+      <p>
+        Use your AWS profile from your own computer. You’ll need{' '}
+        <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">
+          Node.js 22.12+
+        </a>{' '}
+        and npm.
+      </p>
+      {hosted && (
+        <button className="text-link walkthrough-link" onClick={() => show('walkthrough')}>
+          <Play size={17} /> Watch walkthrough
+        </button>
+      )}
+      <ol className="local-steps">
+        <li>
+          <strong>Start the app in Terminal</strong>
           <TerminalCommand command={quickStart} primary />
           <p>
             If npm asks to install{' '}
@@ -537,57 +644,68 @@ function LocalGuide({ show, close }: Actions) {
             >
               aws-wrapped
             </a>
-            , press <code>y</code>. In the new tab, choose <strong>Use AWS profile</strong> and
-            review the query fees before generating.
+            , check the name and press <code>y</code>.
           </p>
-          <p className="fine">
-            <LockKeyhole size={16} />
-            <span>
-              Your credentials stay on your computer.{' '}
-              <a href={repository()} target="_blank" rel="noopener noreferrer">
-                Review the source on GitHub
-              </a>
-              .
-            </span>
-          </p>
-          <details>
-            <summary>Download a ZIP and use npm start</summary>
-            <a
-              className="text-link"
-              href="./aws-wrapped-local.zip"
-              download="aws-wrapped-local.zip"
-            >
-              <Download size={17} /> Download ZIP
-            </a>
-            <p>
-              Unzip it, open Terminal in the folder containing <code>package.json</code> and run
-            </p>
-            <TerminalCommand command="npm start" />
-          </details>
-        </>
-      ) : (
-        <>
+        </li>
+        <li>
+          <strong>Open the local browser tab</strong>
           <p>
-            With Node.js 22.12 or newer, open Terminal in the <strong>aws-wrapped</strong> folder
-            containing <code>package.json</code> and run
+            It opens automatically. If it doesn’t, copy the full <code>http://127.0.0.1</code>{' '}
+            address printed in Terminal into your browser. Keep Terminal running.
           </p>
-          <TerminalCommand command="npm start" />
-          <details>
-            <summary>First time running the source code?</summary>
-            <p>
-              In the project folder, run this once before <code>npm start</code>.
-            </p>
-            <TerminalCommand command="npm ci --ignore-scripts && npm run build" />
-            <a href={repository()} className="text-link" target="_blank" rel="noopener noreferrer">
-              View source on GitHub <ArrowRight size={16} />
-            </a>
-          </details>
+        </li>
+        <li>
+          <strong>Choose your profile and generate</strong>
           <p>
-            <strong>Using the single file?</strong> In the folder with the downloaded file, run
+            Select <strong>Use AWS profile</strong>, choose the profile and year, and optionally add
+            Lambda and CloudTrail activity in your regions. Review the API fees, then choose{' '}
+            <strong>Generate my Wrapped</strong>.
           </p>
-          <TerminalCommand command="node aws-wrapped.mjs" />
-        </>
-      )}
+        </li>
+      </ol>
+      <p className="fine">
+        <LockKeyhole size={16} />
+        <span>
+          Your credentials stay on your computer. Never paste access keys into this site.{' '}
+          <a href={repository()} target="_blank" rel="noopener noreferrer">
+            Review the source on GitHub
+          </a>
+          .
+        </span>
+      </p>
+      <ProfileSetup />
+      <details>
+        <summary>Download a ZIP and use npm start</summary>
+        {hosted && (
+          <a className="text-link" href="./aws-wrapped-local.zip" download="aws-wrapped-local.zip">
+            <Download size={17} /> Download ZIP
+          </a>
+        )}
+        <p>
+          Unzip the local app, open Terminal in the folder containing <code>package.json</code> and
+          run
+        </p>
+        <TerminalCommand command="npm start" />
+        {!hosted && (
+          <p>
+            Get the local ZIP from{' '}
+            <a href={creator.site} target="_blank" rel="noopener noreferrer">
+              awswrapped.com
+            </a>
+            .
+          </p>
+        )}
+      </details>
+      <details>
+        <summary>First time running the source code?</summary>
+        <p>
+          In the project folder, run this once before <code>npm start</code>.
+        </p>
+        <TerminalCommand command="npm ci --ignore-scripts && npm run build" />
+        <a href={repository()} className="text-link" target="_blank" rel="noopener noreferrer">
+          View source on GitHub <ArrowRight size={16} />
+        </a>
+      </details>
       <details>
         <summary>Using AWS CloudShell?</summary>
         <p>
@@ -607,17 +725,16 @@ function LocalGuide({ show, close }: Actions) {
           paste the path printed in CloudShell. Open the private HTML on your device.
         </p>
       </details>
-      {hosted && (
-        <details>
-          <summary>Prefer a single file?</summary>
+      <details>
+        <summary>Prefer a single file?</summary>
+        {hosted && (
           <a className="text-link" href="./aws-wrapped.mjs" download="aws-wrapped.mjs">
-            <Download size={17} />
-            Download the local app
+            <Download size={17} /> Download the local app
           </a>
-          <p>In the download folder, run</p>
-          <TerminalCommand command="node aws-wrapped.mjs" />
-        </details>
-      )}
+        )}
+        <p>In the folder containing the downloaded file, run</p>
+        <TerminalCommand command="node aws-wrapped.mjs" />
+      </details>
       <p className="fine">Press Ctrl+C in Terminal to stop the local app.</p>
       <button className="text-link" onClick={() => show(isLocal ? 'aws' : 'file')}>
         {isLocal ? 'Use AWS profile' : 'Use a CSV instead'} <ArrowRight size={16} />
@@ -636,6 +753,7 @@ function repository() {
 
 export function HomePanel({ panel, ...actions }: Actions & { panel: Panel }) {
   const { close, show, demo } = actions
+  if (panel === 'walkthrough') return <Walkthrough close={close} show={show} />
   if (panel === 'file') return <ImportPanel {...actions} />
   if (panel === 'aws' && isLocal) return <AwsPanel {...actions} />
   if (panel === 'local' || panel === 'aws') return <LocalGuide {...actions} />
